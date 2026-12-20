@@ -205,7 +205,7 @@ const STARKEY = "watchlist-stars-v1";
 let stars = new Set(), starOnly = false;
 try { const v = JSON.parse(localStorage.getItem(STARKEY)); if (Array.isArray(v)) stars = new Set(v.map(String)); } catch (e) {}
 function saveStars() { try { localStorage.setItem(STARKEY, JSON.stringify([...stars])); } catch (e) {} }
-function starLabel() { const n = films.filter(f => stars.has(f.id)).length; $("starBtn").textContent = "\u2605 Starred (" + n + ")"; $("starBtn").setAttribute("aria-pressed", String(starOnly)); }
+function starLabel() { const n = films.filter(f => stars.has(f.id)).length + sugg.filter(x => x && x.title && stars.has("sugg|" + String(x.title).toLowerCase())).length; $("starBtn").textContent = "\u2605 Starred (" + n + ")"; $("starBtn").setAttribute("aria-pressed", String(starOnly)); }
 const now = new Date();
 const SEASON = now.getMonth() >= 8 ? now.getFullYear() + 1 : now.getFullYear(); // ceremonies held in this year
 const EXAMPLES = [["Past Lives", 2023], ["Anatomy of a Fall", 2023], ["Parasite", 2019], ["The Holdovers", 2023]];
@@ -402,20 +402,29 @@ function renderMine() {
   TIERS.forEach(([v]) => { const ul = $("tier-" + String(v).replace(".", "_")); ul.replaceChildren(); films.filter(f => mine[f.id] === v).sort(byTitle).forEach(f => { n++; ul.append(el("li", { text: f.title + (f.year ? " (" + f.year + ")" : "") })); }); });
   $("mineMsg").textContent = n ? n + (n === 1 ? " film rated." : " films rated.") : "No films rated yet.";
 }
+const sid = x => "sugg|" + String(x.title).toLowerCase();
+function suggCard(x) {
+  const c = el("article", { cls: "film" }), h = el("h3", {}, [String(x.title)]), id = sid(x);
+  if (x.year) h.append(el("span", { cls: "muted", text: "  " + String(x.year) }));
+  const on = stars.has(id);
+  const sb = el("button", { cls: "star", type: "button", "aria-pressed": String(on), "aria-label": (on ? "Remove star from " : "Star ") + x.title, text: on ? "\u2605" : "\u2606" });
+  sb.addEventListener("click", () => { if (stars.has(id)) stars.delete(id); else stars.add(id); saveStars(); renderSugg(); if (starOnly) render(); else starLabel(); });
+  c.append(el("div", { cls: "top" }, [h, el("div", { cls: "topr" }, [el("span", { cls: "kind", text: x.kind === "tv" ? "TV show" : "Movie" }), sb])]));
+  if (x.why) c.append(el("p", { cls: "sum", text: String(x.why).slice(0, 260) }));
+  const num = (v, max) => { const n = parseFloat(v); return v !== null && v !== undefined && v !== "" && n >= 0 && n <= max ? n : null; };
+  const lb = num(x.lbRating, 5), rc = num(x.rtCritics, 100), ra = num(x.rtAudience, 100), sc = el("div", { cls: "scores small" });
+  if (lb !== null) { const ok = /^https:\/\/letterboxd\.com\//.test(x.lbUrl || ""), a = el(ok ? "a" : "span", { cls: "sc lb" }, [el("b", { text: "\u2605 " + lb.toFixed(1) }), " / 5 Letterboxd"]); if (ok) a.setAttribute("href", x.lbUrl); sc.append(a); }
+  if (rc !== null || ra !== null) { const ok = /^https:\/\/www\.rottentomatoes\.com\//.test(x.rtUrl || ""), a = el(ok ? "a" : "span", { cls: "sc rt" }, ["Rotten Tomatoes: critics ", el("b", { text: rc !== null ? rc + "%" : "n/a" }), " \u00b7 audience ", el("b", { text: ra !== null ? ra + "%" : "n/a" })]); if (ok) a.setAttribute("href", x.rtUrl); sc.append(a); }
+  if (sc.childNodes.length) c.append(sc);
+  const s = el("div", { cls: "svc" }); strs(x.streaming).slice(0, 6).forEach(v => s.append(el("span", { text: v })));
+  if (!s.childNodes.length) s.append(el("em", { cls: "muted small", text: "No subscription service found" }));
+  c.append(s);
+  if (/^https:\/\//.test(x.url || "")) c.append(el("div", { cls: "meta small" }, [el("a", { href: x.url, text: "Check where it is streaming" })]));
+  return c;
+}
 function renderSugg() {
   const box = $("suggList"); box.replaceChildren();
-  sugg.forEach(x => {
-    if (!x || !x.title) return;
-    const c = el("article", { cls: "film" }), h = el("h3", {}, [String(x.title)]);
-    if (x.year) h.append(el("span", { cls: "muted", text: "  " + String(x.year) }));
-    c.append(el("div", { cls: "top" }, [h, el("span", { cls: "kind", text: x.kind === "tv" ? "TV show" : "Movie" })]));
-    if (x.why) c.append(el("p", { cls: "sum", text: String(x.why).slice(0, 260) }));
-    const s = el("div", { cls: "svc" }); strs(x.streaming).slice(0, 6).forEach(v => s.append(el("span", { text: v })));
-    if (!s.childNodes.length) s.append(el("em", { cls: "muted small", text: "No subscription service found" }));
-    c.append(s);
-    if (/^https:\/\//.test(x.url || "")) c.append(el("div", { cls: "meta small" }, [el("a", { href: x.url, text: "Check where it is streaming" })]));
-    box.append(c);
-  });
+  sugg.forEach(x => { if (x && x.title) box.append(suggCard(x)); });
   if (!box.childNodes.length) box.append(el("p", { text: "No suggestions yet." }));
 }
 const TABS = ["watchlist", "rating", "suggested"];
@@ -454,7 +463,8 @@ function render() {
   if (bechFilter) shown = shown.filter(f => bechFilter === "pass" ? f.bechdel === 3 : bechFilter === "fail" ? f.bechdel !== null && f.bechdel < 3 : f.bechdel === null);
   if (starOnly) shown = shown.filter(f => stars.has(f.id));
   starLabel();
-  if (films.length && !shown.length) list.append(el("p", { text: starOnly && !stars.size ? "No starred films yet. Tap the star on any film to add it here." : "No films match these filters." }));
+  const starSugg = starOnly ? sugg.filter(x => x && x.title && stars.has(sid(x))) : [];
+  if (films.length && !shown.length && !starSugg.length) list.append(el("p", { text: starOnly && !stars.size ? "No starred films yet. Tap the star on any film to add it here." : "No films match these filters." }));
   if (!films.length) list.append(el("p", { cls: "muted", text: "No films yet. The watchlist syncs from Letterboxd once a day." }));
   else if (sortBy === "service") {
     const groups = (svcFilter ? [svcFilter] : svcs).map(s => [s, shown.filter(f => f.streaming.includes(s))]);
@@ -464,6 +474,7 @@ function render() {
       list.append(el("h2", { cls: "group" }, [name, el("span", { cls: "muted small", text: g.length + (g.length === 1 ? " film" : " films") })]));
       putAll(list, sorted(g)); });
   } else putAll(list, sorted(shown));
+  if (starSugg.length) { list.append(el("h2", { cls: "group" }, ["Starred from Suggested"])); starSugg.forEach(x => list.append(suggCard(x))); }
   const nomd = films.filter(f => curNoms(f)).length;
   $("summary").textContent = films.length ? films.length + " films" + (films.some(f => f.example) ? " (examples)" : "") + ". " + nomd + " with " + SEASON + " season nominations. " + svcs.length + " streaming services." : "";
   setButtons(); renderMine();
@@ -515,7 +526,7 @@ async function sync() {
       return o;
     });
     films = merged.concat(films.filter(f => f.src !== "lb" && !f.example));
-    sugg = Array.isArray(d.suggestions) ? d.suggestions : []; renderSugg();
+    sugg = Array.isArray(d.suggestions) ? d.suggestions : []; renderSugg(); starLabel();
     save(); render();
     msg.textContent = "Synced from Letterboxd (" + String(d.user || "") + "): " + merged.length + " films, last refreshed " + String(d.updated || "recently") + ". Refreshes every morning.";
   } catch (e) { msg.className = "small muted"; msg.textContent = "The synced watchlist could not be loaded. Reload to try again."; }
