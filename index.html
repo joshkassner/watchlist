@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watchlist awards and streaming</title>
+<meta name="claude:search" content="A film watchlist tool. Import a Letterboxd watchlist export or paste film titles, then look up which US streaming services carry each film and its Oscar, Golden Globe, SAG and BAFTA nominations and wins. Sort by current-season nominations or group by streaming service, and filter by genre or Bechdel test result. A movie tracker with award badges and service chips, in a bright rainbow sticker-book look with cartoon pets and pet photo stickers.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Layout: one column of film rows on a neon rainbow sticker-book backdrop with cartoon pets and photo stickers; white cards keep the text readable. Awards read as hot pink, streaming as purple. */
+:root{color-scheme:light;--bg:#ffffff;--card:#ffffff;--ink:#2a0a4a;--muted:#6a4a8c;--line:#e3b8ff;--teal:#8a16c9;--teal-soft:#f3dcff;--gold:#d1007a;--gold-soft:#ffe1f2;--bad:#c2121f;
+--rainbow:linear-gradient(90deg,#ff3fa4,#ff8a3d,#ffe53b,#3ddc84,#27b8ff,#a04bff);
+--display:"Baloo 2","Chalkboard SE","Comic Sans MS",system-ui,sans-serif;--body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+main{max-width:760px;margin:0 auto;padding:20px 16px 64px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;font-weight:600}
+button.primary{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.muted{color:var(--muted)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+body{background:linear-gradient(165deg,#ff3fa4 0%,#ff8a3d 20%,#ffe53b 38%,#3ddc84 56%,#27b8ff 76%,#a04bff 100%) fixed #ff3fa4}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M30 10l5 13 13 5-13 5-5 13-5-13-13-5 13-5z' fill='%23fff' opacity='.85'/%3E%3Cpath d='M120 90l3 8 8 3-8 3-3 8-3-8-8-3 8-3z' fill='%23fff7a8' opacity='.9'/%3E%3Cpath d='M110 30c-6-10-20-2-10 9l10 10 10-10c10-11-4-19-10-9z' fill='%23fff' opacity='.55'/%3E%3Cg fill='%232a0a4a' opacity='.28'%3E%3Cellipse cx='45' cy='118' rx='9' ry='7'/%3E%3Ccircle cx='33' cy='104' r='4'/%3E%3Ccircle cx='43' cy='99' r='4'/%3E%3Ccircle cx='54' cy='101' r='4'/%3E%3Ccircle cx='60' cy='111' r='4'/%3E%3C/g%3E%3C/svg%3E") 0 0/160px 160px}
+body header{background:linear-gradient(var(--card),var(--card)) padding-box,var(--rainbow) border-box;border:4px solid transparent;border-radius:22px;padding:14px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 0 rgba(42,10,74,.25)}
+body header{flex-direction:column;align-items:stretch;gap:6px;background:linear-gradient(rgba(255,255,255,.93),rgba(255,255,255,.93)) padding-box,var(--rainbow) border-box}body header p{margin:0}.parade{display:flex;justify-content:space-between;gap:4px}.parade svg{width:24%;height:auto;filter:drop-shadow(0 4px 0 rgba(42,10,74,.3))}.parade svg:nth-child(odd){transform:rotate(-5deg)}.parade svg:nth-child(even){transform:rotate(5deg) translateY(6px)}
+body header h1{background:var(--rainbow);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px var(--ink);font-weight:800}
+body .panel,body .film{background:linear-gradient(var(--card),var(--card)) padding-box,var(--rainbow) border-box;border:3px solid transparent;border-radius:18px;box-shadow:0 5px 0 rgba(42,10,74,.22)}
+body .film.cur{border-left-width:3px;box-shadow:0 0 0 3px #fff36b,0 5px 0 3px rgba(42,10,74,.3)}
+body .controls{position:static;background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:10px 12px;top:6px}
+body #summary:not(:empty),body #list>p{background:var(--card);border-radius:12px;padding:6px 12px;align-self:flex-start;color:var(--ink);margin:0}
+body .group{color:#fff;text-shadow:0 2px 0 var(--ink),0 0 10px rgba(42,10,74,.6);font-size:22px}
+body .group .muted{color:#fff}
+body button{border-radius:999px;border:2px solid var(--ink)}
+body button.primary{background:linear-gradient(90deg,#ff3fa4,#a04bff);border-color:var(--ink);color:#fff;text-shadow:0 1px 0 var(--ink)}
+body .chip[aria-pressed="true"]{background:linear-gradient(90deg,#27b8ff,#a04bff);border-color:var(--ink);color:#fff}
+body .bar i{background:var(--rainbow)}
+.pup{position:fixed;right:-22px;bottom:-18px;width:170px;height:170px;z-index:-1;pointer-events:none;transform:rotate(-10deg)}.pup.two{right:auto;left:-26px;bottom:38%;transform:rotate(14deg);width:140px;height:140px}
+.stk{display:flex;align-items:center;justify-content:space-around;gap:10px;padding:4px 6px}.stk.flip{flex-direction:row-reverse}
+.stk svg{width:44%;max-width:210px;height:auto;filter:drop-shadow(0 5px 0 rgba(42,10,74,.3));transform:rotate(-6deg)}.stk.flip svg{transform:rotate(6deg)}
+.stk img{width:40%;max-width:190px;height:auto;aspect-ratio:1;object-fit:cover;border-radius:22px;border:5px solid transparent;background:var(--rainbow) border-box;box-shadow:0 0 0 3px #fff,0 6px 0 3px rgba(42,10,74,.3);transform:rotate(5deg);filter:saturate(1.45) contrast(1.05)}.stk.flip img{transform:rotate(-5deg)}
+body .panel,body .film{background:linear-gradient(rgba(255,255,255,.92),rgba(255,255,255,.92)) padding-box,var(--rainbow) border-box}
+
+section[aria-labelledby="lookH"],.film button{display:none!important}
+#upd{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;background:linear-gradient(90deg,#ff3fa4,#a04bff);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 5px 0 rgba(42,10,74,.35)}
+#upd[hidden]{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hEar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0b3a"/><stop offset="0.55" stop-color="#5a1fc0"/><stop offset="1" stop-color="#ff3fa4"/></linearGradient><linearGradient id="hDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0b3a"/><stop offset="1" stop-color="#6a2bd6"/></linearGradient><linearGradient id="hTan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23d"/><stop offset="1" stop-color="#ff6a1f"/></linearGradient><linearGradient id="hWh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6f0ff"/></linearGradient><radialGradient id="hEye" cx=".5" cy=".6" r=".65"><stop offset="0" stop-color="#ffb13d"/><stop offset="1" stop-color="#c2185b"/></radialGradient><linearGradient id="wF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#ffe9f7"/><stop offset="1" stop-color="#cfeaff"/></linearGradient><radialGradient id="wEye" cx=".5" cy=".6" r=".65"><stop offset="0" stop-color="#aef1ff"/><stop offset="1" stop-color="#2b6cff"/></radialGradient><linearGradient id="sF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d9"/><stop offset="1" stop-color="#ffc2e6"/></linearGradient><linearGradient id="sM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0a4a"/><stop offset="1" stop-color="#8a2be2"/></linearGradient><radialGradient id="sEye" cx=".5" cy=".6" r=".65"><stop offset="0" stop-color="#b8f4ff"/><stop offset="1" stop-color="#1f8bff"/></radialGradient><linearGradient id="tF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb238"/><stop offset="0.5" stop-color="#ff6f61"/><stop offset="1" stop-color="#c63fd6"/></linearGradient><radialGradient id="tEye" cx=".5" cy=".6" r=".65"><stop offset="0" stop-color="#e6ff7a"/><stop offset="1" stop-color="#10b06c"/></radialGradient></defs><symbol id="bchIcon" viewBox="0 0 48 28"><g stroke="#2a0a4a" stroke-width="1.4" stroke-linejoin="round"><path d="M5 9c-3 4-3 10-1 14h5V9z" fill="#ff3fa4"/><path d="M2 28q9-13 18 0z" fill="#ff3fa4"/><circle cx="11" cy="12" r="5.5" fill="#ffe1c4"/><path d="M5.5 11c1-6 9-7 11.500 0c-3-1-5-3-6-4c-1 2-3 4-5.500 4z" fill="#ff3fa4"/><path d="M43 9c3 4 3 10 1 14h-5V9z" fill="#8a2be2"/><path d="M28 28q9-13 18 0z" fill="#8a2be2"/><circle cx="37" cy="12" r="5.5" fill="#f3c9a0"/><path d="M42.500 11c-1-6-9-7-11.500 0c3-1 5-3 6-4c1 2 3 4 5.500 4z" fill="#8a2be2"/><circle cx="41" cy="5" r="3" fill="#8a2be2"/><path d="M17 1h8a2 2 0 012 2v3a2 2 0 01-2 2h-4l-3 3v-3h-1a2 2 0 01-2-2V3a2 2 0 012-2z" fill="#fff"/><path d="M26 10h5a1.500 1.500 0 011.500 1.500v2.500a1.500 1.500 0 01-1.500 1.500l1 2.500-3.500-2.500h-2.500a1.500 1.500 0 01-1.500-1.500v-2.500a1.500 1.500 0 011.500-1.500z" fill="#fff36b"/></g></symbol><symbol id="pHound" viewBox="0 0 200 200"><g stroke="#2a0a4a" stroke-width="4" stroke-linejoin="round"><path d="M58 58C24 62 10 120 26 178C34 196 60 192 66 150C70 120 70 90 70 70Z" fill="url(#hEar)"/><path d="M142 58C176 62 190 120 174 178C166 196 140 192 134 150C130 120 130 90 130 70Z" fill="url(#hEar)"/><ellipse cx="100" cy="90" rx="50" ry="48" fill="url(#hWh)"/></g><path d="M53 78C56 44 144 44 147 78C130 60 70 60 53 78Z" fill="url(#hDark)"/><ellipse cx="70" cy="90" rx="23" ry="25" fill="url(#hDark)"/><ellipse cx="130" cy="90" rx="23" ry="25" fill="url(#hDark)"/><ellipse cx="70" cy="66" rx="11" ry="6" fill="url(#hTan)" transform="rotate(-12 70 66)"/><ellipse cx="130" cy="66" rx="11" ry="6" fill="url(#hTan)" transform="rotate(12 130 66)"/><ellipse cx="57" cy="116" rx="13" ry="12" fill="url(#hTan)"/><ellipse cx="143" cy="116" rx="13" ry="12" fill="url(#hTan)"/><path d="M100 44C90 58 93 90 86 114L114 114C107 90 110 58 100 44Z" fill="#fff"/><ellipse cx="100" cy="132" rx="33" ry="34" fill="url(#hWh)" stroke="#2a0a4a" stroke-width="4"/><path d="M88 104h24v10h-24z" fill="#fff"/><circle cx="96" cy="68" r="2.6" fill="#7a2bd6"/><circle cx="104" cy="78" r="2.1" fill="#ff3fa4"/><circle cx="98" cy="90" r="2.6" fill="#27b8ff"/><circle cx="106" cy="100" r="2.1" fill="#7a2bd6"/><circle cx="84" cy="128" r="2.6" fill="#ff7a1f"/><circle cx="92" cy="120" r="2.1" fill="#ff3fa4"/><circle cx="114" cy="124" r="2.6" fill="#ff7a1f"/><circle cx="120" cy="134" r="2.1" fill="#7a2bd6"/><circle cx="80" cy="140" r="2.1" fill="#27b8ff"/><circle cx="110" cy="112" r="2.1" fill="#ff3fa4"/><circle cx="74" cy="150" r="2.1" fill="#ff7a1f"/><circle cx="126" cy="148" r="2.1" fill="#27b8ff"/><ellipse cx="72" cy="87.0" rx="12.649999999999999" ry="13.200000000000001" fill="#c9a2ff" opacity=".55"/><ellipse cx="72" cy="90" rx="11" ry="12" fill="#fff" stroke="#2a0a4a" stroke-width="3"/><ellipse cx="72" cy="91" rx="8.8" ry="9.84" fill="url(#hEye)"/><ellipse cx="72" cy="91" rx="4.62" ry="6.6000000000000005" fill="#2a0a4a"/><circle cx="68.48" cy="85.68" r="3.3" fill="#fff"/><circle cx="75.74" cy="94.32" r="1.54" fill="#fff"/><ellipse cx="128" cy="87.0" rx="12.649999999999999" ry="13.200000000000001" fill="#c9a2ff" opacity=".55"/><ellipse cx="128" cy="90" rx="11" ry="12" fill="#fff" stroke="#2a0a4a" stroke-width="3"/><ellipse cx="128" cy="91" rx="8.8" ry="9.84" fill="url(#hEye)"/><ellipse cx="128" cy="91" rx="4.62" ry="6.6000000000000005" fill="#2a0a4a"/><circle cx="124.48" cy="85.68" r="3.3" fill="#fff"/><circle cx="131.74" cy="94.32" r="1.54" fill="#fff"/><path d="M63.2 81.6l-7 -6M60.2 86.6l-8 -3" stroke="#2a0a4a" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M136.8 81.6l7 -6M139.8 86.6l8 -3" stroke="#2a0a4a" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M62 103q10 6 20 0M118 103q10 6 20 0" stroke="#ff6fb5" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="146" rx="17" ry="12" fill="#1b0b3a"/><ellipse cx="94" cy="142" rx="5" ry="3" fill="#fff" opacity=".75"/><path d="M100 158v6M100 164c-8 8-20 5-24-3M100 164c8 8 20 5 24-3" stroke="#2a0a4a" stroke-width="3.5" fill="none" stroke-linecap="round"/><g fill="#fff" stroke="#2a0a4a" stroke-width="2" stroke-linejoin="round"><path d="M20 24l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M182 158l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></g><path d="M176 22c-5-9-18-2-9 8l9 9 9-9c9-10-4-17-9-8z" fill="#ff3fa4" stroke="#2a0a4a" stroke-width="2"/></symbol><symbol id="pWhite" viewBox="0 0 200 200"><g stroke="#2a0a4a" stroke-width="4" stroke-linejoin="round"><path d="M56 70L44 14L96 46Z" fill="#fff"/><path d="M144 70L156 14L104 46Z" fill="#fff"/><path d="M166.0 108.0L158.8 115.4L163.3 124.3L154.0 129.7L155.5 139.4L144.9 142.2L143.2 151.8L132.1 151.9L127.4 160.8L116.7 158.1L109.4 165.4L100.0 160.2L90.6 165.4L83.3 158.1L72.6 160.8L67.9 151.9L56.8 151.8L55.1 142.2L44.5 139.4L46.0 129.7L36.7 124.3L41.2 115.4L34.0 108.0L41.2 100.6L36.7 91.7L40.0 83.9L44.5 76.6L50.1 70.0L56.8 64.2L64.3 59.2L72.6 55.2L81.4 52.3L90.6 50.6L100.0 50.0L109.4 50.6L118.6 52.3L127.4 55.2L135.7 59.2L143.2 64.2L149.9 70.0L155.5 76.6L160.0 83.9L163.3 91.7L158.8 100.6Z" fill="url(#wF)"/></g><path d="M60 58L54 30L82 48Z" fill="#ffb3d9"/><path d="M140 58L146 30L118 48Z" fill="#ffb3d9"/><ellipse cx="58" cy="128" rx="10" ry="6" fill="#ff9fd0" opacity=".6"/><ellipse cx="142" cy="128" rx="10" ry="6" fill="#ff9fd0" opacity=".6"/><ellipse cx="74" cy="102.0" rx="17.25" ry="17.6" fill="#c9a2ff" opacity=".55"/><ellipse cx="74" cy="106" rx="15" ry="16" fill="#fff" stroke="#2a0a4a" stroke-width="3"/><ellipse cx="74" cy="107" rx="12.0" ry="13.12" fill="url(#wEye)"/><ellipse cx="74" cy="107" rx="6.3" ry="8.8" fill="#2a0a4a"/><circle cx="69.2" cy="100.24" r="4.5" fill="#fff"/><circle cx="79.1" cy="111.76" r="2.1" fill="#fff"/><ellipse cx="126" cy="102.0" rx="17.25" ry="17.6" fill="#c9a2ff" opacity=".55"/><ellipse cx="126" cy="106" rx="15" ry="16" fill="#fff" stroke="#2a0a4a" stroke-width="3"/><ellipse cx="126" cy="107" rx="12.0" ry="13.12" fill="url(#wEye)"/><ellipse cx="126" cy="107" rx="6.3" ry="8.8" fill="#2a0a4a"/><circle cx="121.2" cy="100.24" r="4.5" fill="#fff"/><circle cx="131.1" cy="111.76" r="2.1" fill="#fff"/><path d="M62.0 94.8l-7 -6M59.0 99.8l-8 -3" stroke="#2a0a4a" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M138.0 94.8l7 -6M141.0 99.8l8 -3" stroke="#2a0a4a" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M93 122h14l-7 8z" fill="#ff7fb0" stroke="#2a0a4a" stroke-width="2.5" stroke-linejoin="round"/><path d="M100 130v5M100 135c-5 6-13 4-15-1M100 135c5 6 13 4 15-1" stroke="#2a0a4a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M58 124l-26-6M58 132l-26 4M142 124l26-6M142 132l26 4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M58 124l-26-6M58 132l-26 4M142 124l26-6M142 132l26 4" stroke="#2a0a4a" stroke-width="1" stroke-linecap="round" opacity=".5"/><g fill="#fff" stroke="#2a0a4a" stroke-width="2" stroke-linejoin="round"><path d="M20 24l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M182 158l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></g><path d="M176 22c-5-9-18-2-9 8l9 9 9-9c9-10-4-17-9-8z" fill="#ff3fa4" stroke="#2a0a4a" stroke-width="2"/></symbol><symbol id="pSeal" viewBox="0 0 200 200"><g stroke="#2a0a4a" stroke-width="4" stroke-linejoin="round"><path d="M56 70L44 14L96 46Z" fill="url(#sM)"/><path d="M144 70L156 14L104 46Z" fill="url(#sM)"/><path d="M166.0 108.0L158.8 115.4L163.3 124.3L154.0 129.7L155.5 139.4L144.9 142.2L143.2 151.8L132.1 151.9L127.4 160.8L116.7 158.1L109.4 165.4L100.0 160.2L90.6 165.4L83.3 158.1L72.6 160.8L67.9 151.9L56.8 151.8L55.1 142.2L44.5 139.4L46.0 129.7L36.7 124.3L41.2 115.4L34.0 108.0L41.2 100.6L36.7 91.7L40.0 83.9L44.5 76.6L50.1 70.0L56.8 64.2L64.3 59.2L72.6 55.2L81.4 52.3L90.6 50.6L100.0 50.0L109.4 50.6L118.6 52.3L127.4 55.2L135.7 59.2L143.2 64.2L149.9 70.0L155.5 76.6L160.0 83.9L163.3 91.7L158.8 100.6Z" fill="url(#sF)"/></g><path d="M60 58L54 30L82 48Z" fill="#c77dff"/><path d="M140 58L146 30L118 48Z" fill="#c77dff"/><path d="M140.0 106.0L133.6 113.9L136.5 123.9L127.8 128.2L126.8 138.7L117.2 138.8L112.4 147.8L103.6 143.6L95.8 149.8L89.4 142.0L80.0 144.1L77.0 134.1L67.6 131.9L68.6 121.4L60.9 115.1L65.6 106.0L60.9 96.9L63.5 88.1L67.6 80.1L73.2 73.3L80.0 67.9L87.6 64.2L95.8 62.2L104.2 62.2L112.4 64.2L120.0 67.9L126.8 73.3L132.4 80.1L136.5 88.1L133.6 98.1Z" fill="url(#sM)"/><ellipse cx="74" cy="98.0" rx="17.25" ry="17.6" fill="#c9a2ff" opacity=".55"/><ellipse cx="74" cy="102" rx="15" ry="16" fill="#fff" stroke="#2a0a4a" stroke-width="3"/><ellipse cx="74" cy="103" rx="12.0" ry="13.12" fill="url(#sEye)"/><ellipse cx="74" cy="103" rx="6.3" ry="8.8" fill="#2a0a4a"/><circle cx="69.2" cy="96.24" r="4.5" fill="#fff"/><circle cx="79.1" cy="107.76" r="2.1" fill="#fff"/><ellipse cx="126" cy="98.0" rx="17.25" ry="17.6" fill="#c9a2ff" opacity=".55"/><ellipse cx="126" cy="102" rx="15" ry="16" fill="#fff" stroke="#2a0a4a" stroke-width="3"/><ellipse cx="126" cy="103" rx="12.0" ry="13.12" fill="url(#sEye)"/><ellipse cx="126" cy="103" rx="6.3" ry="8.8" fill="#2a0a4a"/><circle cx="121.2" cy="96.24" r="4.5" fill="#fff"/><circle cx="131.1" cy="107.76" r="2.1" fill="#fff"/><path d="M62.0 90.8l-7 -6M59.0 95.8l-8 -3" stroke="#2a0a4a" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M138.0 90.8l7 -6M141.0 95.8l8 -3" stroke="#2a0a4a" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M93 122h14l-7 8z" fill="#1b0b3a" stroke="#2a0a4a" stroke-width="2.5" stroke-linejoin="round"/><path d="M100 130v5M100 135c-5 6-13 4-15-1M100 135c5 6 13 4 15-1" stroke="#2a0a4a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M58 124l-26-6M58 132l-26 4M142 124l26-6M142 132l26 4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M58 124l-26-6M58 132l-26 4M142 124l26-6M142 132l26 4" stroke="#2a0a4a" stroke-width="1" stroke-linecap="round" opacity=".5"/><g fill="#fff" stroke="#2a0a4a" stroke-width="2" stroke-linejoin="round"><path d="M20 24l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M182 158l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></g><path d="M176 22c-5-9-18-2-9 8l9 9 9-9c9-10-4-17-9-8z" fill="#ff3fa4" stroke="#2a0a4a" stroke-width="2"/></symbol><symbol id="pTabby" viewBox="0 0 200 200"><g stroke="#2a0a4a" stroke-width="4" stroke-linejoin="round"><path d="M56 70L44 14L96 46Z" fill="url(#tF)"/><path d="M144 70L156 14L104 46Z" fill="url(#tF)"/><path d="M166.0 108.0L158.8 115.4L163.3 124.3L154.0 129.7L155.5 139.4L144.9 142.2L143.2 151.8L132.1 151.9L127.4 160.8L116.7 158.1L109.4 165.4L100.0 160.2L90.6 165.4L83.3 158.1L72.6 160.8L67.9 151.9L56.8 151.8L55.1 142.2L44.5 139.4L46.0 129.7L36.7 124.3L41.2 115.4L34.0 108.0L41.2 100.6L36.7 91.7L40.0 83.9L44.5 76.6L50.1 70.0L56.8 64.2L64.3 59.2L72.6 55.2L81.4 52.3L90.6 50.6L100.0 50.0L109.4 50.6L118.6 52.3L127.4 55.2L135.7 59.2L143.2 64.2L149.9 70.0L155.5 76.6L160.0 83.9L163.3 91.7L158.8 100.6Z" fill="url(#tF)"/></g><path d="M60 58L54 30L82 48Z" fill="#ffd0e8"/><path d="M140 58L146 30L118 48Z" fill="#ffd0e8"/><path d="M44 14l-6-12M44 14l2-13M156 14l6-12M156 14l-2-13" stroke="#2a0a4a" stroke-width="3" stroke-linecap="round"/><path d="M100 54v18M86 56q2 10 0 18M114 56q-2 10 0 18M70 62q6 6 6 14M130 62q-6 6-6 14" stroke="#2a0a4a" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M40 104q10 0 16 4M38 120q10-2 16 2M160 104q-10 0-16 4M162 120q-10-2-16 2" stroke="#2a0a4a" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M84 150Q100 166 116 150Q112 134 100 136Q88 134 84 150Z" fill="#fff"/><ellipse cx="74" cy="98.0" rx="17.25" ry="17.6" fill="#c9a2ff" opacity=".55"/><ellipse cx="74" cy="102" rx="15" ry="16" fill="#fff" stroke="#2a0a4a" stroke-width="3"/><ellipse cx="74" cy="103" rx="12.0" ry="13.12" fill="url(#tEye)"/><ellipse cx="74" cy="103" rx="3.3" ry="8.8" fill="#2a0a4a"/><circle cx="69.2" cy="96.24" r="4.5" fill="#fff"/><circle cx="79.1" cy="107.76" r="2.1" fill="#fff"/><ellipse cx="126" cy="98.0" rx="17.25" ry="17.6" fill="#c9a2ff" opacity=".55"/><ellipse cx="126" cy="102" rx="15" ry="16" fill="#fff" stroke="#2a0a4a" stroke-width="3"/><ellipse cx="126" cy="103" rx="12.0" ry="13.12" fill="url(#tEye)"/><ellipse cx="126" cy="103" rx="3.3" ry="8.8" fill="#2a0a4a"/><circle cx="121.2" cy="96.24" r="4.5" fill="#fff"/><circle cx="131.1" cy="107.76" r="2.1" fill="#fff"/><path d="M62.0 90.8l-7 -6M59.0 95.8l-8 -3" stroke="#2a0a4a" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M138.0 90.8l7 -6M141.0 95.8l8 -3" stroke="#2a0a4a" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M93 122h14l-7 8z" fill="#ff5f8f" stroke="#2a0a4a" stroke-width="2.5" stroke-linejoin="round"/><path d="M100 130v5M100 135c-5 6-13 4-15-1M100 135c5 6 13 4 15-1" stroke="#2a0a4a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M58 124l-26-6M58 132l-26 4M142 124l26-6M142 132l26 4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M58 124l-26-6M58 132l-26 4M142 124l26-6M142 132l26 4" stroke="#2a0a4a" stroke-width="1" stroke-linecap="round" opacity=".5"/><g fill="#fff" stroke="#2a0a4a" stroke-width="2" stroke-linejoin="round"><path d="M20 24l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M182 158l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></g><path d="M176 22c-5-9-18-2-9 8l9 9 9-9c9-10-4-17-9-8z" fill="#ff3fa4" stroke="#2a0a4a" stroke-width="2"/></symbol></svg>
+<main>
+
+<style>
+header h1{font-size:30px;line-height:1.1}
+header p{margin:6px 0 0;max-width:60ch}
+</style>
+<header>
+  <div class="parade"><svg viewBox="0 0 200 200" role="img" aria-label="Cartoon hound puppy"><use href="#pHound"/></svg><svg viewBox="0 0 200 200" role="img" aria-label="Cartoon white cat"><use href="#pWhite"/></svg><svg viewBox="0 0 200 200" role="img" aria-label="Cartoon seal-point cat"><use href="#pSeal"/></svg><svg viewBox="0 0 200 200" role="img" aria-label="Cartoon tabby cat"><use href="#pTabby"/></svg></div>
+  <h1>Watchlist awards and streaming</h1>
+  <p class="muted">Where each film on the watchlist streams in the US, and how it has done at the Oscars, Golden Globes, SAG and BAFTAs.</p>
+  <p id="syncMsg" class="small" role="status">Checking for the synced Letterboxd watchlist…</p>
+</header>
+
+
+<style>
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px;resize:vertical}
+details summary{cursor:pointer;font-weight:600}
+ol.steps{margin:8px 0 0;padding-left:20px}
+#fileIn{max-width:100%}
+</style>
+
+
+<style>
+#lookMsg{min-height:1.4em}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--teal)}
+</style>
+<section class="panel" aria-labelledby="lookH">
+  <h2 id="lookH">Look up streaming and awards</h2>
+  <p class="small muted" style="margin:0">Claude searches the web for each film, three at a time. A long watchlist takes a while and uses your Claude usage; you can stop and resume.</p>
+  <div class="row">
+    <button id="goBtn" class="primary">Look up films</button>
+    <button id="stopBtn" disabled>Stop</button>
+    <span id="count" class="small muted"></span>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+  <div id="lookMsg" class="small" role="status"></div>
+</section>
+
+<style>
+.controls{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+select{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;max-width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:999px;padding:4px 11px;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+</style>
+<div class="stk" aria-hidden="true"><svg viewBox="0 0 200 200"><use href="#pTabby"/></svg><img src="pets/p4.jpg" alt="" width="320" height="320"></div>
+<section class="controls" aria-label="Sort and filter">
+  <div class="row">
+    <label for="sortSel" class="small"><strong>Sort by</strong></label>
+    <select id="sortSel">
+      <option value="year">Release year, newest first</option>
+      <option value="noms" id="optNoms">Nominations this season</option>
+      <option value="service">Streaming service</option>
+      <option value="wins">Total wins</option>
+      <option value="title">Title</option>
+      <option value="bechdel">Bechdel test</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="genreSel" class="small"><strong>Genre</strong></label>
+    <select id="genreSel"><option value="">All genres</option></select>
+    <label for="bechSel" class="small"><strong>Bechdel test</strong></label>
+    <select id="bechSel"><option value="">Any</option><option value="pass">Passes</option><option value="fail">Does not pass</option><option value="unknown">Pending</option></select>
+  </div>
+  <div class="chips" id="chips" aria-label="Filter by streaming service"></div>
+</section>
+
+<style>
+#list{display:flex;flex-direction:column;gap:10px}
+.group{font-size:17px;margin-top:10px;display:flex;gap:8px;align-items:baseline}
+.film{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.film.cur{border-left:4px solid var(--gold)}
+.film h3{font-size:18px;line-height:1.2}
+.film h3 a{color:inherit;text-decoration-color:var(--line)}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.tag{font-size:12px;font-weight:600;border-radius:4px;padding:2px 6px;border:1px dashed var(--muted);color:var(--muted);white-space:nowrap}
+.nomct{font-family:var(--display);font-weight:700;color:var(--gold);background:var(--gold-soft);border-radius:8px;padding:3px 9px;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+.svc{display:flex;flex-wrap:wrap;gap:6px}
+.svc span{background:var(--teal-soft);color:var(--teal);border-radius:6px;padding:2px 8px;font-size:14px;font-weight:600}
+.aw{display:flex;flex-direction:column;gap:4px;font-size:14.5px}
+.aw b{color:var(--gold)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.meta a{color:var(--teal);font-weight:700}.bch{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:1px 9px;font-weight:700;border:2px solid var(--ink);background:#fff;color:var(--ink);text-decoration:none}.meta a.bch{color:var(--ink)}.bch.ok{background:linear-gradient(90deg,#ffd6f0,#d9c7ff)}.bch.pend{border-style:dashed;color:var(--muted);font-weight:600}.bch svg{width:38px;height:22px}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.err{color:var(--bad)}
+.src{font-size:13px}.src a{color:var(--teal);margin-right:10px}
+.film button{padding:5px 10px;font-size:14px;align-self:flex-start}
+</style>
+<div id="summary" class="small muted" role="status"></div>
+<section id="list" aria-label="Films"></section>
+
+</main>
+<button id="upd" hidden>New update available. Tap to refresh</button>
+<svg class="pup" aria-hidden="true" viewBox="0 0 200 200"><use href="#pHound"/></svg>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const KEY = "watchlist-awards-site-v1";
+const BODIES = ["Oscars", "Golden Globes", "SAG", "BAFTA"];
+const now = new Date();
+const SEASON = now.getMonth() >= 8 ? now.getFullYear() + 1 : now.getFullYear(); // ceremonies held in this year
+const EXAMPLES = [["Past Lives", 2023], ["Anatomy of a Fall", 2023], ["Parasite", 2019], ["The Holdovers", 2023]];
+
+let films = [], sortBy = "year", svcFilter = "", genreFilter = "", bechFilter = "", running = false, abort = null, sample = null;
+
+function el(tag, props, kids) {
+  const e = document.createElement(tag);
+  for (const k in (props || {})) { if (k === "text") e.textContent = props[k]; else if (k === "cls") e.className = props[k]; else e.setAttribute(k, props[k]); }
+  (kids || []).forEach(c => c && e.append(c));
+  return e;
+}
+const idOf = (t, y) => (t + "|" + (y || "")).toLowerCase().replace(/\s+/g, " ").trim();
+function mk(title, year, uri, example, lbKey) { return { src: lbKey ? "lb" : "", id: lbKey ? "lb|" + lbKey : idOf(title, year), title, year: year || null, uri: uri || "", example: !!example, status: "new", streaming: [], awards: [], sources: [], genres: [], bechdel: null, imdb: "" }; }
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(films)); } catch (e) {} }
+function load() {
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(v) && v.length) return v.map(f => (f.status === "loading" ? Object.assign(f, { status: "new" }) : f)); } catch (e) {}
+  return null;
+}
+
+/* ---------- lookup ---------- */
+const SVC_ALIAS = { "hbo max": "Max", "max": "Max", "amazon prime video": "Prime Video", "amazon prime": "Prime Video", "prime video": "Prime Video", "apple tv": "Apple TV+", "apple tv+": "Apple TV+", "disney plus": "Disney+", "paramount plus": "Paramount+", "the criterion channel": "Criterion Channel", "peacock premium": "Peacock" };
+const normSvc = s => { s = String(s).trim().slice(0, 40); return SVC_ALIAS[s.toLowerCase()] || s; };
+const normBody = s => { s = String(s).toLowerCase(); if (/oscar|academy/.test(s)) return "Oscars"; if (/globe/.test(s)) return "Golden Globes"; if (/sag|actor/.test(s)) return "SAG"; if (/bafta/.test(s)) return "BAFTA"; return null; };
+const strs = a => Array.isArray(a) ? a.map(x => String(x).trim().slice(0, 90)).filter(Boolean) : [];
+
+function prompt(batch) {
+  return "Today is " + now.toDateString() + ". The viewer is in the United States. Use web search for each film below.\n\n" +
+    "For each film find:\n" +
+    "1. streaming: US subscription or free-with-ads streaming services that currently include it (for example Netflix, Max, Hulu, Disney+, Prime Video, Apple TV+, Peacock, Paramount+, Criterion Channel, MUBI, Tubi, Kanopy). Do not list rent-or-buy stores. Set rentOnly true if it is only available to rent or buy, and inTheaters true if it is only in theaters or unreleased.\n" +
+    "2. awards: its record at the Academy Awards (Oscars), Golden Globes, SAG Awards (now called the Actor Awards) and BAFTA Film Awards. One entry per body it was nominated at, with the ceremony year.\n" +
+    "   The current award season is ceremonies held in " + SEASON + ". For " + SEASON + " ceremonies, list every announced nomination category in nominated, and any announced wins in won. If a body has not announced its " + SEASON + " nominations yet, leave that body out.\n" +
+    "   For ceremonies before " + SEASON + ", give nomCount, list only the categories it won in won, and leave nominated empty.\n" +
+    "   Include person names in a category when it is an individual award, like \"Best Actress (Emma Stone)\". Do not guess: if you cannot confirm something, leave it out.\n\n" +
+    "3. genres: the film's genres as IMDb lists them (up to three, for example Comedy, Drama, Romance).\n" +
+    "4. bechdel: its rating on bechdeltest.com as a number 0 to 3 (3 means it passes all three tests). Use null if the site has no entry or you cannot confirm it.\n\n" +
+    "Films:\n" + batch.map((f, i) => (i + 1) + ". " + f.title + (f.year ? " (" + f.year + ")" : "")).join("\n") + "\n\n" +
+    "Reply with only a JSON array, one object per film in the same order, in this shape:\n" +
+    '[{"n":1,"streaming":["Netflix"],"rentOnly":false,"inTheaters":false,"genres":["Drama"],"bechdel":3,"awards":[{"body":"Oscars","year":2024,"nomCount":5,"nominated":[],"won":["Best Original Screenplay"]}]}]';
+}
+function parseAnswer(text) {
+  const a = text.indexOf("["), b = text.lastIndexOf("]");
+  if (a < 0 || b <= a) throw new Error("Claude's answer was not in the expected format.");
+  const v = JSON.parse(text.slice(a, b + 1)); if (!Array.isArray(v)) throw new Error("Claude's answer was not a list.");
+  return v;
+}
+function apply(f, r, sources) {
+  f.streaming = [...new Set(strs(r.streaming).map(normSvc))].slice(0, 8);
+  f.rentOnly = !!r.rentOnly; f.inTheaters = !!r.inTheaters;
+  f.awards = (Array.isArray(r.awards) ? r.awards : []).map(a => {
+    const body = normBody(a && a.body), year = parseInt(a && a.year, 10); if (!body || !year) return null;
+    const nominated = strs(a.nominated), won = strs(a.won);
+    return { body, year, nominated, won, nomCount: Math.max(parseInt(a.nomCount, 10) || 0, nominated.length, won.length) };
+  }).filter(Boolean);
+  f.sources = (sources || []).filter(s => s && /^https:\/\//.test(s.url)).slice(0, 3).map(s => ({ url: s.url, title: String(s.title || s.url).slice(0, 70) }));
+  if (Array.isArray(r.genres) && r.genres.length) f.genres = strs(r.genres).slice(0, 5);
+  const bch = parseInt(r.bechdel, 10); if (bch >= 0 && bch <= 3) f.bechdel = bch;
+  f.status = "done"; f.error = ""; f.checked = Date.now();
+}
+async function runLookup(targets) {
+  const msg = $("lookMsg"); msg.className = "small";
+  if (!sample) sample = await Promise.race([window.claude && claude.use ? claude.use("sample") : null, new Promise(r => setTimeout(() => r(null), 15000))]);
+  if (!sample) { msg.className = "small err"; msg.textContent = "Lookups need Claude. Open this page on claude.ai while signed in, then try again."; return; }
+  let search = true; try { search = !!(await sample.limits()).webSearch; } catch (e) {}
+  running = true; abort = new AbortController(); setButtons();
+  let done = 0, stopMsg = "";
+  for (let i = 0; i < targets.length && running; i += 3) {
+    const batch = targets.slice(i, i + 3);
+    batch.forEach(f => f.status = "loading"); render();
+    msg.textContent = "Searching: " + batch.map(f => f.title).join(", ") + (search ? "" : " (web search is not available here, so answers come from Claude's memory and streaming may be out of date)");
+    try {
+      const res = await sample(prompt(batch), { webSearch: true, signal: abort.signal, modelTier: "default" });
+      const arr = parseAnswer(res.text || "");
+      batch.forEach((f, j) => { const r = arr.find(x => x && x.n === j + 1) || arr[j]; if (r) apply(f, r, res.sources); else { f.status = "error"; f.error = "No answer came back for this film."; } });
+    } catch (err) {
+      const stopped = !running || (err && err.name === "AbortError");
+      batch.forEach(f => { f.status = stopped ? "new" : "error"; f.error = stopped ? "" : (err && err.message) || "Lookup failed."; });
+      if (err && err.code === "not_granted") { stopMsg = "Claude access was not granted for this page, so nothing was looked up."; running = false; }
+      else if (err && err.code === "rate_limited") { stopMsg = "You have reached a usage limit. Wait a while, then press Look up films to continue."; running = false; }
+    }
+    done += batch.length; $("barFill").style.width = Math.round(100 * done / targets.length) + "%";
+    save(); render();
+  }
+  const wasStopped = !running; running = false; abort = null; setButtons();
+  if (stopMsg) { msg.className = "small err"; msg.textContent = stopMsg; }
+  else msg.textContent = wasStopped ? "Stopped. Press Look up films to continue." : "Finished. Streaming catalogs change often, so check the service before you settle in.";
+}
+$("goBtn").addEventListener("click", () => { const t = films.filter(f => f.status !== "done"); if (t.length && !running) { $("barFill").style.width = "0"; runLookup(t); } });
+$("stopBtn").addEventListener("click", () => { running = false; if (abort) abort.abort(); });
+function setButtons() {
+  const left = films.filter(f => f.status !== "done").length;
+  $("goBtn").disabled = running || !left; $("stopBtn").disabled = !running;
+  $("goBtn").textContent = left && left < films.length ? "Look up remaining " + left : "Look up films";
+  $("count").textContent = films.length ? (films.length - left) + " of " + films.length + " looked up" : "";
+}
+
+/* ---------- view ---------- */
+const curNoms = f => f.awards.filter(a => a.year === SEASON).reduce((s, a) => s + a.nomCount, 0);
+const wins = f => f.awards.reduce((s, a) => s + a.won.length, 0);
+const byTitle = (a, b) => a.title.localeCompare(b.title);
+function sorted(list) {
+  const l = list.slice();
+  if (sortBy === "noms") l.sort((a, b) => curNoms(b) - curNoms(a) || wins(b) - wins(a) || byTitle(a, b));
+  else if (sortBy === "wins") l.sort((a, b) => wins(b) - wins(a) || byTitle(a, b));
+  else if (sortBy === "bechdel") l.sort((a, b) => (b.bechdel === null ? -1 : b.bechdel) - (a.bechdel === null ? -1 : a.bechdel) || (b.year || 0) - (a.year || 0) || byTitle(a, b));
+  else if (sortBy === "year") l.sort((a, b) => (b.year || 0) - (a.year || 0) || byTitle(a, b));
+  else l.sort(byTitle);
+  return l;
+}
+function awardLines(f) {
+  const box = el("div", { cls: "aw" });
+  const cur = f.awards.filter(a => a.year === SEASON), past = f.awards.filter(a => a.year !== SEASON);
+  if (cur.length) {
+    box.append(el("div", { cls: "lbl", text: SEASON + " season nominations" }));
+    BODIES.forEach(b => cur.filter(a => a.body === b).forEach(a => {
+      const line = el("div", {}, [el("b", { text: b + " (" + a.nomCount + "): " })]);
+      const wonSet = new Set(a.won.map(w => w.toLowerCase()));
+      const cats = a.nominated.length ? a.nominated : a.won;
+      line.append(cats.map(c => c + (wonSet.has(c.toLowerCase()) ? " (won)" : "")).join("; ") || "categories not listed");
+      box.append(line);
+    }));
+  }
+  if (past.length) {
+    box.append(el("div", { cls: "lbl", text: cur.length ? "Earlier seasons" : "Wins" }));
+    BODIES.forEach(b => past.filter(a => a.body === b).sort((x, y) => y.year - x.year).forEach(a => {
+      const line = el("div", {}, [el("b", { text: b + " " + a.year + ": " })]);
+      line.append((a.won.length ? "Won " + a.won.join("; ") : "No wins") + " (" + a.nomCount + (a.nomCount === 1 ? " nomination)" : " nominations)"));
+      box.append(line);
+    }));
+  }
+  if (!f.awards.length) box.append(el("div", { cls: "muted", text: "No nominations found at these four awards." }));
+  return box;
+}
+function card(f) {
+  const n = curNoms(f);
+  const c = el("article", { cls: "film" + (n ? " cur" : "") });
+  const h = el("h3");
+  if (/^https:\/\//.test(f.uri)) h.append(el("a", { href: f.uri, text: f.title })); else h.append(f.title);
+  if (f.year) h.append(el("span", { cls: "muted", text: "  " + f.year }));
+  const right = f.example ? el("span", { cls: "tag", text: "Example" }) : n ? el("span", { cls: "nomct", text: n + (n === 1 ? " nom" : " noms") + " in " + SEASON }) : null;
+  c.append(el("div", { cls: "top" }, [h, right]));
+  const meta = el("div", { cls: "meta small" });
+  if (f.genres.length) meta.append(el("span", { cls: "muted", text: f.genres.join(" · ") }));
+  const bt = f.bechdel === null ? "Bechdel pending" : (f.bechdel === 3 ? "Passes Bechdel" : "Bechdel " + f.bechdel + " of 3") + (f.bechdelDubious ? " (disputed)" : "");
+  const bb = el(f.bechdelId ? "a" : "span", { cls: "bch" + (f.bechdel === 3 ? " ok" : f.bechdel === null ? " pend" : "") });
+  if (f.bechdelId) bb.setAttribute("href", "https://bechdeltest.com/view/" + f.bechdelId + "/");
+  if (f.bechdel === 3) { const sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("viewBox", "0 0 48 28"); sv.setAttribute("aria-hidden", "true"); const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#bchIcon"); sv.append(u); bb.append(sv); }
+  bb.append(bt); meta.append(bb);
+  if (f.imdb) meta.append(el("a", { href: "https://www.imdb.com/title/" + f.imdb + "/", text: "IMDb" }));
+  if (meta.childNodes.length) c.append(meta);
+  if (f.status === "new") c.append(el("div", { cls: "muted small", text: "Not looked up yet." }));
+  else if (f.status === "loading") c.append(el("div", { cls: "muted small", text: "Searching…" }));
+  else if (f.status === "error") c.append(el("div", { cls: "err small", text: (f.error || "Lookup failed.") + " Press Look up films to retry." }));
+  else {
+    const s = el("div", { cls: "svc" });
+    if (f.streaming.length) f.streaming.forEach(x => s.append(el("span", { text: x })));
+    else s.append(el("em", { cls: "muted small", text: f.inTheaters ? "In theaters or not yet released" : f.rentOnly ? "Rent or buy only" : "No subscription service found" }));
+    c.append(s, awardLines(f));
+    if (f.sources.length) { const src = el("div", { cls: "src muted" }, ["Sources: "]); f.sources.forEach(x => src.append(el("a", { href: x.url, text: x.title }))); c.append(src); }
+    const again = el("button", { text: "Check again" });
+    again.addEventListener("click", () => { if (!running) runLookup([f]); });
+    c.append(again);
+  }
+  return c;
+}
+const PETS = ["pHound", "pWhite", "pSeal", "pTabby"], PHOTOS = 6;
+let stk = 0;
+function sticker() {
+  const i = stk++, d = el("div", { cls: "stk" + (i % 2 ? " flip" : ""), "aria-hidden": "true" });
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 200 200");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use"); use.setAttribute("href", "#" + PETS[i % 4]); svg.append(use);
+  const img = el("img", { src: "pets/p" + (i % PHOTOS + 1) + ".jpg", alt: "", loading: "lazy", width: "320", height: "320" });
+  d.append(svg, img); return d;
+}
+function putAll(list, arr) { arr.forEach((f, j) => { list.append(card(f)); if (j % 5 === 2) list.append(sticker()); }); }
+function render() {
+  const list = $("list"); list.replaceChildren(); stk = 0;
+  const counts = {}; films.forEach(f => f.streaming.forEach(s => counts[s] = (counts[s] || 0) + 1));
+  const svcs = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+  if (svcFilter && !counts[svcFilter]) svcFilter = "";
+  const chips = $("chips"); chips.replaceChildren();
+  if (svcs.length) [["", "All services"]].concat(svcs.map(s => [s, s + " " + counts[s]])).forEach(([v, label]) => {
+    const b = el("button", { cls: "chip", "aria-pressed": String(svcFilter === v), text: label });
+    b.addEventListener("click", () => { svcFilter = v; render(); }); chips.append(b);
+  });
+  const gc = {}; films.forEach(f => f.genres.forEach(g => gc[g] = (gc[g] || 0) + 1));
+  if (genreFilter && !gc[genreFilter]) genreFilter = "";
+  const gs = $("genreSel"); gs.replaceChildren(el("option", { value: "", text: "All genres" }));
+  Object.keys(gc).sort().forEach(g => gs.append(el("option", { value: g, text: g + " (" + gc[g] + ")" }))); gs.value = genreFilter;
+  let shown = svcFilter ? films.filter(f => f.streaming.includes(svcFilter)) : films;
+  if (genreFilter) shown = shown.filter(f => f.genres.includes(genreFilter));
+  if (bechFilter) shown = shown.filter(f => bechFilter === "pass" ? f.bechdel === 3 : bechFilter === "fail" ? f.bechdel !== null && f.bechdel < 3 : f.bechdel === null);
+  if (films.length && !shown.length) list.append(el("p", { text: "No films match these filters." }));
+  if (!films.length) list.append(el("p", { cls: "muted", text: "No films yet. The watchlist syncs from Letterboxd once a day." }));
+  else if (sortBy === "service") {
+    const groups = (svcFilter ? [svcFilter] : svcs).map(s => [s, shown.filter(f => f.streaming.includes(s))]);
+    const none = shown.filter(f => f.status === "done" && !f.streaming.length), todo = shown.filter(f => f.status !== "done");
+    if (!svcFilter) { groups.push(["Not on a subscription service", none]); groups.push(["Not looked up yet", todo]); }
+    groups.forEach(([name, g]) => { if (!g.length) return;
+      list.append(el("h2", { cls: "group" }, [name, el("span", { cls: "muted small", text: g.length + (g.length === 1 ? " film" : " films") })]));
+      putAll(list, sorted(g)); });
+  } else putAll(list, sorted(shown));
+  const nomd = films.filter(f => curNoms(f)).length;
+  $("summary").textContent = films.length ? films.length + " films" + (films.some(f => f.example) ? " (examples)" : "") + ". " + nomd + " with " + SEASON + " season nominations. " + svcs.length + " streaming services." : "";
+  setButtons();
+}
+$("optNoms").textContent = "Nominations this season (" + SEASON + ")";
+$("sortSel").addEventListener("change", e => { sortBy = e.target.value; render(); });
+$("genreSel").addEventListener("change", e => { genreFilter = e.target.value; render(); });
+$("bechSel").addEventListener("change", e => { bechFilter = e.target.value; render(); });
+
+function start(d) {
+  films = (d && Array.isArray(d.films) && d.films.length ? d.films : load()) || EXAMPLES.map(x => mk(x[0], x[1], "", true));
+  films.forEach(f => { if (f.status === "loading") f.status = "new"; f.genres = f.genres || []; if (f.bechdel === undefined) f.bechdel = null; });
+  if (d && d.sortBy) { sortBy = d.sortBy; $("sortSel").value = sortBy; }
+  render(); sync();
+}
+let lastData = "";
+async function checkUpdate() {
+  try { const r = await fetch("watchlist.json", { cache: "no-store" }); if (!r.ok) return; const t = await r.text(); if (lastData && t !== lastData) $("upd").hidden = false; } catch (e) {}
+}
+setInterval(checkUpdate, 15 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+$("upd").addEventListener("click", () => sync());
+async function sync() {
+  const msg = $("syncMsg");
+  try {
+    const r = await fetch("watchlist.json", { cache: "no-store" }); if (!r.ok) throw 0;
+    const txt = await r.text(), d = JSON.parse(txt); if (!Array.isArray(d.films)) throw 0;
+    lastData = txt; $("upd").hidden = true;
+    if (running) return;
+    const local = new Map(films.map(f => [f.id, f]));
+    const pick = x => {
+      const f = mk(String(x.title), parseInt(x.year, 10) || null, String(x.uri || ""), false, String(x.key || x.title).toLowerCase());
+      const mine = local.get(f.id);
+      if (x.status === "done" && !(mine && mine.status === "done" && (mine.checked || 0) > (x.checked || 0))) { apply(f, x, x.sources); f.checked = x.checked || 0; return f; }
+      if (mine && mine.status !== "new") { mine.title = f.title; mine.year = f.year; mine.uri = f.uri; return mine; }
+      return f;
+    };
+    const merged = d.films.filter(x => x && x.title).map(x => {
+      const o = pick(x), b = parseInt(x.bechdel, 10);
+      if (Array.isArray(x.genres)) o.genres = strs(x.genres).slice(0, 5);
+      o.imdb = /^tt\d+$/.test(x.imdb || "") ? x.imdb : "";
+      if (b >= 0 && b <= 3) o.bechdel = b;
+      o.bechdelId = parseInt(x.bechdelId, 10) || 0; o.bechdelDubious = !!x.bechdelDubious;
+      return o;
+    });
+    films = merged.concat(films.filter(f => f.src !== "lb" && !f.example));
+    save(); render();
+    msg.textContent = "Synced from Letterboxd (" + String(d.user || "") + "): " + merged.length + " films, last refreshed " + String(d.updated || "recently") + ". Refreshes every morning.";
+  } catch (e) { msg.className = "small muted"; msg.textContent = "The synced watchlist could not be loaded. Reload to try again."; }
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ films, sortBy }));
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+</script>
+</body>
+</html>
