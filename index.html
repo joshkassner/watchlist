@@ -139,8 +139,9 @@ select{border:1px solid var(--line);background:var(--card);border-radius:8px;pad
   <div class="row">
     <label for="sortSel" class="small"><strong>Sort by</strong></label>
     <select id="sortSel">
-      <option value="year">Release year, newest first</option>
       <option value="noms" id="optNoms">Nominations this season</option>
+      <option value="year">Release date, newest first</option>
+      <option value="yearold">Release date, oldest first</option>
       <option value="service">Streaming service</option>
       <option value="wins">Total wins</option>
       <option value="title">Title</option>
@@ -215,7 +216,7 @@ const now = new Date();
 const SEASON = now.getMonth() >= 8 ? now.getFullYear() + 1 : now.getFullYear(); // ceremonies held in this year
 const EXAMPLES = [["Past Lives", 2023], ["Anatomy of a Fall", 2023], ["Parasite", 2019], ["The Holdovers", 2023]];
 
-let films = [], sortBy = "year", svcFilter = "", genreFilter = "", bechFilter = "", running = false, abort = null, sample = null;
+let films = [], sortBy = "noms", svcFilter = "", genreFilter = "", bechFilter = "", running = false, abort = null, sample = null;
 
 function el(tag, props, kids) {
   const e = document.createElement(tag);
@@ -314,11 +315,12 @@ const wins = f => f.awards.reduce((s, a) => s + a.won.length, 0);
 const byTitle = (a, b) => a.title.localeCompare(b.title);
 function sorted(list) {
   const l = list.slice();
-  if (sortBy === "noms") l.sort((a, b) => curNoms(b) - curNoms(a) || wins(b) - wins(a) || byTitle(a, b));
+  if (sortBy === "noms") l.sort((a, b) => curNoms(b) - curNoms(a) || (b.year || 0) - (a.year || 0) || byTitle(a, b));
   else if (sortBy === "wins") l.sort((a, b) => wins(b) - wins(a) || byTitle(a, b));
   else if (sortBy === "lb" || sortBy === "rtc" || sortBy === "rta") { const k = { lb: "lbRating", rtc: "rtCritics", rta: "rtAudience" }[sortBy], v = f => (f[k] === null || f[k] === undefined ? -1 : f[k]); l.sort((a, b) => v(b) - v(a) || byTitle(a, b)); }
   else if (sortBy === "mine") l.sort((a, b) => (mine[b.id] || 0) - (mine[a.id] || 0) || byTitle(a, b));
   else if (sortBy === "bechdel") l.sort((a, b) => (b.bechdel === null ? -1 : b.bechdel) - (a.bechdel === null ? -1 : a.bechdel) || (b.year || 0) - (a.year || 0) || byTitle(a, b));
+  else if (sortBy === "yearold") l.sort((a, b) => (a.year || 9999) - (b.year || 9999) || byTitle(a, b));
   else if (sortBy === "year") l.sort((a, b) => (b.year || 0) - (a.year || 0) || byTitle(a, b));
   else l.sort(byTitle);
   return l;
@@ -497,7 +499,7 @@ function render() {
   $("summary").textContent = films.length ? films.length + " films" + (films.some(f => f.example) ? " (examples)" : "") + ". " + nomd + " with " + SEASON + " season nominations. " + svcs.length + " streaming services." : "";
   setButtons(); renderMine();
 }
-$("optNoms").textContent = "Nominations this season (" + SEASON + ")";
+$("optNoms").textContent = "Nominations this season (" + SEASON + "), then newest";
 $("sortSel").addEventListener("change", e => { sortBy = e.target.value; render(); });
 $("starBtn").addEventListener("click", () => { starOnly = !starOnly; render(); });
 $("genreSel").addEventListener("change", e => { genreFilter = e.target.value; render(); });
