@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Watchlist awards and streaming</title>
-<meta name="claude:search" content="A film watchlist tool. Import a Letterboxd watchlist export or paste film titles, then look up which US streaming services carry each film and its Oscar, Golden Globe, SAG and BAFTA nominations and wins. Sort by current-season nominations or group by streaming service, filter by genre or Bechdel test result, and star films to keep a Starred list. A movie tracker with award badges and service chips, in a bright rainbow sticker-book look with cartoon pets, pet constellations and pet photo stickers.">
+<meta name="claude:search" content="A film watchlist tool. Import a Letterboxd watchlist export or paste film titles, then look up which US streaming services carry each film and its Oscar, Golden Globe, SAG and BAFTA nominations and wins. Sort by current-season nominations or group by streaming service, filter by genre or Bechdel test result, and star films to keep a Starred list. A Pet ratings tab has an animated six-level pet rating scale, and a Suggested tab lists recommended movies and TV shows with where they stream. A movie tracker with award badges and service chips, in a bright rainbow sticker-book look with cartoon pets, pet constellations and pet photo stickers.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap">
 <style>
 /* Layout: one column of film rows on a neon rainbow sticker-book backdrop with cartoon pets and photo stickers; white cards keep the text readable. Awards read as hot pink, streaming as purple. */
@@ -50,6 +50,30 @@ body .panel,body .film{background:linear-gradient(rgba(255,255,255,.92),rgba(255
 section[aria-labelledby="lookH"],.film button:not(.star){display:none!important}
 #upd{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;background:linear-gradient(90deg,#ff3fa4,#a04bff);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 5px 0 rgba(42,10,74,.35)}
 #upd[hidden]{display:none}
+
+[hidden]{display:none!important}
+#view-watchlist,#view-rating,#view-suggested{display:flex;flex-direction:column;gap:18px}
+.tabs{display:flex;gap:8px}.tabs button{flex:1;border:3px solid var(--ink);border-radius:999px;background:#fff;font-family:var(--display);font-weight:800;font-size:16px;padding:8px 6px;box-shadow:0 4px 0 rgba(42,10,74,.25)}
+.tabs button[aria-current="page"]{background:linear-gradient(90deg,#ff3fa4,#a04bff);color:#fff;text-shadow:0 1px 0 var(--ink)}
+.tier{display:grid;grid-template-columns:1fr;gap:8px}.tier+.tier{border-top:2px dashed var(--line);padding-top:12px}.tier h3{font-size:17px;line-height:1.15}.tier p{margin:2px 0 0}
+.scene{border:3px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 4px 0 rgba(42,10,74,.25)}.scene svg{display:block;width:100%;height:auto}
+.stars{font-size:19px;color:#ffb800;-webkit-text-stroke:1px var(--ink);letter-spacing:1px}
+.tlist{margin:4px 0 0;padding-left:18px;font-size:14px}.tlist:empty{display:none}
+select.mine{font-size:14px;padding:5px 8px;align-self:flex-start;max-width:100%}
+.kind{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;border:2px solid var(--ink);background:#fff36b;white-space:nowrap}
+.scene [class^="a-"]{transform-box:fill-box;transform-origin:center}
+.a-bounce{animation:kBounce 1s ease-in-out infinite}@keyframes kBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.a-float{animation:kFloat 2.400s ease-in infinite}@keyframes kFloat{0%{transform:translateY(10px);opacity:0}25%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
+.a-sway{animation:kSway 2.200s ease-in-out infinite;transform-origin:50% 100%!important}@keyframes kSway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.a-pulse{animation:kPulse 1.100s ease-in-out infinite}@keyframes kPulse{0%,100%{opacity:.25}50%{opacity:1}}
+.a-squeeze{animation:kSqueeze 1.600s ease-in-out infinite;transform-origin:50% 100%!important}@keyframes kSqueeze{0%,100%{transform:scale(1,1) rotate(-3deg)}50%{transform:scale(1.050,.940) rotate(3deg)}}
+.a-run{animation:kRun 4s linear infinite}@keyframes kRun{0%{transform:translateX(-42px) scaleX(-1)}49.900%{transform:translateX(42px) scaleX(-1)}50%{transform:translateX(42px) scaleX(1)}99.900%{transform:translateX(-42px) scaleX(1)}100%{transform:translateX(-42px) scaleX(-1)}}
+.a-leg{animation:kLeg .320s ease-in-out infinite alternate;transform-origin:50% 0!important}.a-leg2{animation:kLeg .320s ease-in-out infinite alternate-reverse;transform-origin:50% 0!important}@keyframes kLeg{from{transform:rotate(-32deg)}to{transform:rotate(32deg)}}
+.a-drip{animation:kDrip 1.400s ease-in infinite}@keyframes kDrip{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(40px);opacity:0}}
+.a-shake{animation:kShake .260s linear infinite}@keyframes kShake{0%,100%{translate:0 0}25%{translate:-3px 1px}75%{translate:3px -1px}}
+.a-lunge{animation:kLunge .900s ease-in-out infinite}@keyframes kLunge{0%,100%{transform:translateX(-8px)}50%{transform:translateX(12px)}}
+.a-swipe{animation:kSwipe .450s ease-in-out infinite;transform-origin:0 50%!important}@keyframes kSwipe{0%,100%{transform:rotate(-28deg)}50%{transform:rotate(26deg)}}
+.a-wiggle{animation:kWiggle 1.300s ease-in-out infinite;transform-origin:50% 100%!important}@keyframes kWiggle{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(4deg) translateY(3px)}}
 </style>
 </head>
 <body>
@@ -66,6 +90,7 @@ header p{margin:6px 0 0;max-width:60ch}
   <p class="muted">Where each film on the watchlist streams in the US, and how it has done at the Oscars, Golden Globes, SAG and BAFTAs.</p>
   <p id="syncMsg" class="small" role="status">Checking for the synced Letterboxd watchlist…</p>
 </header>
+<nav class="tabs" aria-label="Sections"><button type="button" data-tab="watchlist" aria-current="page">Watchlist</button><button type="button" data-tab="rating">Pet ratings</button><button type="button" data-tab="suggested">Suggested</button></nav>
 
 
 <style>
@@ -79,6 +104,7 @@ ol.steps{margin:8px 0 0;padding-left:20px}
 </style>
 
 
+<div id="view-watchlist">
 <style>
 #lookMsg{min-height:1.4em}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
@@ -116,6 +142,7 @@ select{border:1px solid var(--line);background:var(--card);border-radius:8px;pad
       <option value="lb">Letterboxd rating, high to low</option>
       <option value="rtc">Rotten Tomatoes critics, high to low</option>
       <option value="rta">Rotten Tomatoes audience, high to low</option>
+      <option value="mine">My pet rating, high to low</option>
       <option value="bechdel">Bechdel test</option>
     </select>
   </div>
@@ -157,6 +184,14 @@ body #starBtn{border:2px solid var(--ink)}body #starBtn[aria-pressed="true"]{bac
 </style>
 <div id="summary" class="small muted" role="status"></div>
 <section id="list" aria-label="Films"></section>
+</div>
+<section id="view-rating" hidden>
+<div class="panel"><h2>The pet rating scale</h2><p class="small muted" style="margin:0">Rate any film from its card on the Watchlist tab. Your ratings are saved in this browser and listed under each level here.</p><div class="tier"><div class="scene"><svg viewBox="0 0 240 150" role="img" aria-label="Buster the tabby wearing a crown and a baby bib, bouncing happily"><rect width="240" height="150" fill="#ffe1f2"/><rect y="118" width="240" height="32" fill="#ffc2e6"/><path class="a-float" style="animation-delay:0s" d="M44 60c-4.5 -8.1 -16.2 -1.8 -8.1 7.2l8.1 8.1 8.1 -8.1c8.1 -9.0 -3.6 -15.3 -8.1 -7.2z" fill="#ff3fa4" stroke="#2a0a4a" stroke-width="2"/><path class="a-float" style="animation-delay:0.8s" d="M206 70c-4.0 -7.2 -14.4 -1.6 -7.2 6.4l7.2 7.2 7.2 -7.2c7.2 -8.0 -3.2 -13.6 -7.2 -6.4z" fill="#a04bff" stroke="#2a0a4a" stroke-width="2"/><path class="a-float" style="animation-delay:1.6s" d="M196 34c-3.0 -5.4 -10.8 -1.2 -5.4 4.8l5.4 5.4 5.4 -5.4c5.4 -6.0 -2.4 -10.2 -5.4 -4.8z" fill="#ff8a3d" stroke="#2a0a4a" stroke-width="2"/><g class="a-bounce"><path d="M92 26l8-16 10 11 10-17 10 17 10-11 8 16z" fill="#ffd23d" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><use href="#pTabby" x="65" y="20" width="110" height="110"/><path d="M96 120q24 20 48 0q-4 26-24 26t-24-26z" fill="#8fe3ff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><path d="M120 128l2.500 5 5.500.500-4 4 1 5.500-5-3-5 3 1-5.500-4-4 5.500-.500z" fill="#fff36b"/></g></svg></div><div><div class="stars" aria-hidden="true">★★★★★</div><h3>Baby Boy Buster</h3><p class="small muted">Buster at his most adored. The best there is.</p><ul class="tlist" id="tier-5"></ul></div></div><div class="tier"><div class="scene"><svg viewBox="0 0 240 150" role="img" aria-label="Dale the white cat hugging an empty food bowl"><rect width="240" height="150" fill="#e3f6ff"/><rect y="118" width="240" height="32" fill="#bfe6ff"/><g class="a-pulse" fill="none" stroke="#2a0a4a" stroke-width="3" stroke-linecap="round"><path d="M22 52q7-7 14 0t14 0"/><path d="M26 68q7-7 14 0t14 0"/><path d="M190 52q7-7 14 0t14 0"/></g><g class="a-sway"><use href="#pWhite" x="70" y="0" width="100" height="100"/></g><path d="M76 106h88l-9 36h-70z" fill="#ff5fa2" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><ellipse cx="120" cy="106" rx="44" ry="9" fill="#3a1466" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><circle cx="132" cy="108" r="2" fill="#f0dcae"/><text x="120" y="132" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="14" fill="#fff">DALE</text><ellipse cx="82" cy="114" rx="13" ry="9" fill="#fff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round" transform="rotate(20 82 114)"/><ellipse cx="158" cy="114" rx="13" ry="9" fill="#fff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round" transform="rotate(-20 158 114)"/></svg></div><div><div class="stars" aria-hidden="true">★★★★½</div><h3>Hunger Boy Dale</h3><p class="small muted">Dale hugging his empty bowl. Loved it and wants more.</p><ul class="tlist" id="tier-4_5"></ul></div></div><div class="tier"><div class="scene"><svg viewBox="0 0 240 150" role="img" aria-label="Smokey the seal-point cat cuddling an artichoke"><rect width="240" height="150" fill="#ecdcff"/><rect y="118" width="240" height="32" fill="#d6bfff"/><path class="a-float" style="animation-delay:0.3s" d="M40 50c-4.0 -7.2 -14.4 -1.6 -7.2 6.4l7.2 7.2 7.2 -7.2c7.2 -8.0 -3.2 -13.6 -7.2 -6.4z" fill="#ff3fa4" stroke="#2a0a4a" stroke-width="2"/><path class="a-float" style="animation-delay:1.2s" d="M204 60c-3.5 -6.3 -12.6 -1.4 -6.3 5.6l6.3 6.3 6.3 -6.3c6.3 -7.0 -2.8 -11.9 -6.3 -5.6z" fill="#ff8a3d" stroke="#2a0a4a" stroke-width="2"/><g class="a-squeeze"><use href="#pSeal" x="70" y="-6" width="100" height="100"/><rect x="113" y="134" width="14" height="14" rx="3" fill="#4d8f35" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><ellipse cx="120" cy="116" rx="34" ry="24" fill="#4d8f35" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><path d="M89 104q13 -26 26 0q-13 9 -26 0z" fill="#8fd45a" stroke="#2a0a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M107 104q13 -26 26 0q-13 9 -26 0z" fill="#8fd45a" stroke="#2a0a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M125 104q13 -26 26 0q-13 9 -26 0z" fill="#8fd45a" stroke="#2a0a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M80 116q13 -26 26 0q-13 9 -26 0z" fill="#6fbf4a" stroke="#2a0a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M98 116q13 -26 26 0q-13 9 -26 0z" fill="#6fbf4a" stroke="#2a0a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M116 116q13 -26 26 0q-13 9 -26 0z" fill="#6fbf4a" stroke="#2a0a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M134 116q13 -26 26 0q-13 9 -26 0z" fill="#6fbf4a" stroke="#2a0a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M89 128q13 -26 26 0q-13 9 -26 0z" fill="#57a83c" stroke="#2a0a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M107 128q13 -26 26 0q-13 9 -26 0z" fill="#57a83c" stroke="#2a0a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M125 128q13 -26 26 0q-13 9 -26 0z" fill="#57a83c" stroke="#2a0a4a" stroke-width="2.500" stroke-linejoin="round"/><ellipse cx="84" cy="116" rx="13" ry="9" fill="#5a1fc0" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round" transform="rotate(25 84 116)"/><ellipse cx="156" cy="116" rx="13" ry="9" fill="#5a1fc0" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round" transform="rotate(-25 156 116)"/></g></svg></div><div><div class="stars" aria-hidden="true">★★★★</div><h3>Smokey the Crab Boy</h3><p class="small muted">Smokey cuddling an artichoke. Odd, sweet and very good.</p><ul class="tlist" id="tier-4"></ul></div></div><div class="tier"><div class="scene"><svg viewBox="0 0 240 150" role="img" aria-label="Peggy the hound running around with a towel wrapped on her head after a shower"><rect width="240" height="150" fill="#fff6c9"/><rect y="118" width="240" height="32" fill="#ffe58a"/><path class="a-drip" style="animation-delay:0s" d="M30 30q-5 8 0 11q5-3 0-11z" fill="#27b8ff" stroke="#2a0a4a" stroke-width="1.500"/><path class="a-drip" style="animation-delay:0.5s" d="M210 24q-5 8 0 11q5-3 0-11z" fill="#27b8ff" stroke="#2a0a4a" stroke-width="1.500"/><path class="a-drip" style="animation-delay:0.9s" d="M60 14q-5 8 0 11q5-3 0-11z" fill="#27b8ff" stroke="#2a0a4a" stroke-width="1.500"/><path class="a-drip" style="animation-delay:1.3s" d="M186 50q-5 8 0 11q5-3 0-11z" fill="#27b8ff" stroke="#2a0a4a" stroke-width="1.500"/><path d="M10 140h220" stroke="#2a0a4a" stroke-width="3" stroke-dasharray="10 12" stroke-linecap="round"/><g class="a-run"><rect class="a-leg" x="110" y="116" width="9" height="22" rx="4" fill="#fff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><rect class="a-leg2" x="124" y="116" width="9" height="22" rx="4" fill="#fff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><rect class="a-leg" x="156" y="116" width="9" height="22" rx="4" fill="#fff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><rect class="a-leg2" x="168" y="116" width="9" height="22" rx="4" fill="#fff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><path d="M180 102q14-8 12-24" fill="none" stroke="#2a0a4a" stroke-width="7" stroke-linecap="round"/><path d="M180 102q14-8 12-24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><ellipse cx="146" cy="106" rx="40" ry="19" fill="#fff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><ellipse cx="160" cy="100" rx="16" ry="10" fill="#2a0a4a"/><use href="#pHound" x="56" y="26" width="92" height="92"/><path d="M76 50q-6-34 26-36q34-2 28 34q-26-12-54 2z" fill="#ff8fd0" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><path d="M84 30q18-8 38 0M80 40q22-9 46 0" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/><ellipse cx="104" cy="12" rx="12" ry="8" fill="#ff5fa2" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/></g></svg></div><div><div class="stars" aria-hidden="true">★★★</div><h3>Peggy After the Shower</h3><p class="small muted">Peggy doing laps in a towel. Chaotic but fine.</p><ul class="tlist" id="tier-3"></ul></div></div><div class="tier"><div class="scene"><svg viewBox="0 0 240 150" role="img" aria-label="Dale the white cat attacking the window shades"><rect width="240" height="150" fill="#ffd9d0"/><rect y="118" width="240" height="32" fill="#ffb3a6"/><rect x="150" y="10" width="80" height="112" rx="4" fill="#8fe3ff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><rect class="a-shake" style="animation-delay:0.00s" x="154" y="18" width="72" height="7" rx="2" fill="#fff" stroke="#2a0a4a" stroke-width="2"/><rect class="a-shake" style="animation-delay:0.07s" x="154" y="30" width="72" height="7" rx="2" fill="#fff" stroke="#2a0a4a" stroke-width="2"/><rect class="a-shake" style="animation-delay:0.14s" x="154" y="42" width="72" height="7" rx="2" fill="#fff" stroke="#2a0a4a" stroke-width="2"/><rect class="a-shake" style="animation-delay:0.21s" x="154" y="54" width="72" height="7" rx="2" fill="#fff" stroke="#2a0a4a" stroke-width="2" transform="rotate(-14 190 57)"/><rect class="a-shake" style="animation-delay:0.28s" x="154" y="66" width="72" height="7" rx="2" fill="#fff" stroke="#2a0a4a" stroke-width="2" transform="rotate(-14 190 69)"/><rect class="a-shake" style="animation-delay:0.35s" x="154" y="78" width="72" height="7" rx="2" fill="#fff" stroke="#2a0a4a" stroke-width="2"/><rect class="a-shake" style="animation-delay:0.42s" x="154" y="90" width="72" height="7" rx="2" fill="#fff" stroke="#2a0a4a" stroke-width="2"/><rect class="a-shake" style="animation-delay:0.49s" x="154" y="102" width="72" height="7" rx="2" fill="#fff" stroke="#2a0a4a" stroke-width="2"/><path d="M228 14v96" stroke="#2a0a4a" stroke-width="2"/><circle cx="228" cy="112" r="3.500" fill="#ffd23d" stroke="#2a0a4a" stroke-width="2"/><g class="a-pulse" fill="#fff36b" stroke="#2a0a4a" stroke-width="2" stroke-linejoin="round"><path d="M146 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M158 92l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g><g class="a-lunge"><use href="#pWhite" x="26" y="28" width="104" height="104"/><path d="M56 68l15 7M104 68l-15 7" stroke="#2a0a4a" stroke-width="4" stroke-linecap="round"/><g class="a-swipe"><ellipse cx="138" cy="70" rx="16" ry="10" fill="#fff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><path d="M148 64l7-4M151 70h8M148 76l7 4" stroke="#2a0a4a" stroke-width="2.500" stroke-linecap="round"/></g></g></svg></div><div><div class="stars" aria-hidden="true">★★</div><h3>Dale Attacking the Window Shades</h3><p class="small muted">Dale versus the blinds. Mostly an irritation.</p><ul class="tlist" id="tier-2"></ul></div></div><div class="tier"><div class="scene"><svg viewBox="0 0 240 150" role="img" aria-label="Peggy the hound sitting in the litter box"><rect width="240" height="150" fill="#dff7d6"/><rect y="118" width="240" height="32" fill="#bfe9b0"/><g class="a-pulse" fill="none" stroke="#57a83c" stroke-width="3" stroke-linecap="round"><path d="M36 60q-6-8 0-16t0-16"/><path d="M204 64q6-8 0-16t0-16"/><path d="M52 44q-6-8 0-16"/></g><circle class="a-float" style="animation-delay:0s" cx="46" cy="96" r="2.500" fill="#d9b978" stroke="#2a0a4a" stroke-width="1"/><circle class="a-float" style="animation-delay:0.6s" cx="196" cy="92" r="2.500" fill="#d9b978" stroke="#2a0a4a" stroke-width="1"/><circle class="a-float" style="animation-delay:1.1s" cx="60" cy="80" r="2.500" fill="#d9b978" stroke="#2a0a4a" stroke-width="1"/><circle class="a-float" style="animation-delay:1.7s" cx="184" cy="76" r="2.500" fill="#d9b978" stroke="#2a0a4a" stroke-width="1"/><ellipse cx="120" cy="100" rx="70" ry="12" fill="#f0dcae" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><g class="a-wiggle"><use href="#pHound" x="72" y="8" width="96" height="96"/></g><path d="M48 100q72 18 144 0l-12 42h-120z" fill="#27b8ff" stroke="#2a0a4a" stroke-width="3" stroke-linejoin="round"/><g fill="#d9b978"><circle cx="70" cy="101" r="2"/><circle cx="92" cy="106" r="2"/><circle cx="150" cy="106" r="2"/><circle cx="172" cy="101" r="2"/></g><path d="M66 118h108" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/></svg></div><div><div class="stars" aria-hidden="true">★</div><h3>Peggy in the Litter Box</h3><p class="small muted">Peggy somewhere she should not be. Regret.</p><ul class="tlist" id="tier-1"></ul></div></div><p id="mineMsg" class="small muted" style="margin:0"></p></div>
+</section>
+<section id="view-suggested" hidden>
+<div class="panel"><h2>Suggested for jcd610</h2><p class="small muted" style="margin:0">Picked from her Letterboxd favorites, her five-star reviews and the films that bored her. Streaming is for the US and changes often.</p></div>
+<div id="suggList" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
 
 </main>
 <button id="upd" hidden>New update available. Tap to refresh</button>
@@ -277,6 +312,7 @@ function sorted(list) {
   if (sortBy === "noms") l.sort((a, b) => curNoms(b) - curNoms(a) || wins(b) - wins(a) || byTitle(a, b));
   else if (sortBy === "wins") l.sort((a, b) => wins(b) - wins(a) || byTitle(a, b));
   else if (sortBy === "lb" || sortBy === "rtc" || sortBy === "rta") { const k = { lb: "lbRating", rtc: "rtCritics", rta: "rtAudience" }[sortBy], v = f => (f[k] === null || f[k] === undefined ? -1 : f[k]); l.sort((a, b) => v(b) - v(a) || byTitle(a, b)); }
+  else if (sortBy === "mine") l.sort((a, b) => (mine[b.id] || 0) - (mine[a.id] || 0) || byTitle(a, b));
   else if (sortBy === "bechdel") l.sort((a, b) => (b.bechdel === null ? -1 : b.bechdel) - (a.bechdel === null ? -1 : a.bechdel) || (b.year || 0) - (a.year || 0) || byTitle(a, b));
   else if (sortBy === "year") l.sort((a, b) => (b.year || 0) - (a.year || 0) || byTitle(a, b));
   else l.sort(byTitle);
@@ -327,6 +363,12 @@ function card(f) {
   if (has(f.lbRating)) { const a = el(/^https:\/\//.test(f.uri) ? "a" : "span", { cls: "sc lb" }, [el("b", { text: "\u2605 " + f.lbRating.toFixed(1) }), " / 5 Letterboxd"]); if (a.tagName === "A") a.setAttribute("href", f.uri); sc.append(a); }
   if (has(f.rtCritics) || has(f.rtAudience)) { const a = el(f.rtUrl ? "a" : "span", { cls: "sc rt" }, ["Rotten Tomatoes: critics ", el("b", { text: has(f.rtCritics) ? f.rtCritics + "%" : "n/a" }), " \u00b7 audience ", el("b", { text: has(f.rtAudience) ? f.rtAudience + "%" : "n/a" })]); if (f.rtUrl) a.setAttribute("href", f.rtUrl); sc.append(a); }
   if (sc.childNodes.length) c.append(sc);
+  const ms = el("select", { cls: "mine", "aria-label": "Pet rating for " + f.title });
+  ms.append(el("option", { value: "", text: "Pet rating: none" }));
+  TIERS.forEach(([v, n]) => ms.append(el("option", { value: String(v), text: v + " \u2605 " + n })));
+  ms.value = mine[f.id] !== undefined ? String(mine[f.id]) : "";
+  ms.addEventListener("change", () => { if (ms.value) mine[f.id] = parseFloat(ms.value); else delete mine[f.id]; try { localStorage.setItem(PRKEY, JSON.stringify(mine)); } catch (e) {} renderMine(); });
+  c.append(ms);
   const meta = el("div", { cls: "meta small" });
   if (f.genres.length) meta.append(el("span", { cls: "muted", text: f.genres.join(" · ") }));
   const bt = f.bechdel === null ? "Bechdel pending" : (f.bechdel === 3 ? "Passes Bechdel" : "Bechdel " + f.bechdel + " of 3") + (f.bechdelDubious ? " (disputed)" : "");
@@ -351,6 +393,36 @@ function card(f) {
   }
   return c;
 }
+const PRKEY = "watchlist-petratings-v1";
+const TIERS = [[5, "Baby Boy Buster"], [4.5, "Hunger Boy Dale"], [4, "Smokey the Crab Boy"], [3, "Peggy After the Shower"], [2, "Dale Attacking the Window Shades"], [1, "Peggy in the Litter Box"]];
+let mine = {}, sugg = [];
+try { const v = JSON.parse(localStorage.getItem(PRKEY)); if (v && typeof v === "object") mine = v; } catch (e) {}
+function renderMine() {
+  let n = 0;
+  TIERS.forEach(([v]) => { const ul = $("tier-" + String(v).replace(".", "_")); ul.replaceChildren(); films.filter(f => mine[f.id] === v).sort(byTitle).forEach(f => { n++; ul.append(el("li", { text: f.title + (f.year ? " (" + f.year + ")" : "") })); }); });
+  $("mineMsg").textContent = n ? n + (n === 1 ? " film rated." : " films rated.") : "No films rated yet.";
+}
+function renderSugg() {
+  const box = $("suggList"); box.replaceChildren();
+  sugg.forEach(x => {
+    if (!x || !x.title) return;
+    const c = el("article", { cls: "film" }), h = el("h3", {}, [String(x.title)]);
+    if (x.year) h.append(el("span", { cls: "muted", text: "  " + String(x.year) }));
+    c.append(el("div", { cls: "top" }, [h, el("span", { cls: "kind", text: x.kind === "tv" ? "TV show" : "Movie" })]));
+    if (x.why) c.append(el("p", { cls: "sum", text: String(x.why).slice(0, 260) }));
+    const s = el("div", { cls: "svc" }); strs(x.streaming).slice(0, 6).forEach(v => s.append(el("span", { text: v })));
+    if (!s.childNodes.length) s.append(el("em", { cls: "muted small", text: "No subscription service found" }));
+    c.append(s);
+    if (/^https:\/\//.test(x.url || "")) c.append(el("div", { cls: "meta small" }, [el("a", { href: x.url, text: "Check where it is streaming" })]));
+    box.append(c);
+  });
+  if (!box.childNodes.length) box.append(el("p", { text: "No suggestions yet." }));
+}
+const TABS = ["watchlist", "rating", "suggested"];
+function showTab(t) { if (!TABS.includes(t)) t = "watchlist"; TABS.forEach(n => { $("view-" + n).hidden = n !== t; document.querySelector('[data-tab="' + n + '"]').setAttribute("aria-current", n === t ? "page" : "false"); }); }
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => { const t = b.getAttribute("data-tab"); showTab(t); try { location.hash = t; } catch (e) {} }));
+addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1));
 const PETS = ["Hound", "White", "Seal", "Tabby", "White", "Hound"], PHOTOS = 6;
 let stk = 0;
 function sticker() {
@@ -394,7 +466,7 @@ function render() {
   } else putAll(list, sorted(shown));
   const nomd = films.filter(f => curNoms(f)).length;
   $("summary").textContent = films.length ? films.length + " films" + (films.some(f => f.example) ? " (examples)" : "") + ". " + nomd + " with " + SEASON + " season nominations. " + svcs.length + " streaming services." : "";
-  setButtons();
+  setButtons(); renderMine();
 }
 $("optNoms").textContent = "Nominations this season (" + SEASON + ")";
 $("sortSel").addEventListener("change", e => { sortBy = e.target.value; render(); });
@@ -443,6 +515,7 @@ async function sync() {
       return o;
     });
     films = merged.concat(films.filter(f => f.src !== "lb" && !f.example));
+    sugg = Array.isArray(d.suggestions) ? d.suggestions : []; renderSugg();
     save(); render();
     msg.textContent = "Synced from Letterboxd (" + String(d.user || "") + "): " + merged.length + " films, last refreshed " + String(d.updated || "recently") + ". Refreshes every morning.";
   } catch (e) { msg.className = "small muted"; msg.textContent = "The synced watchlist could not be loaded. Reload to try again."; }
