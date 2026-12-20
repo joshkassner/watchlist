@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Watchlist awards and streaming</title>
-<meta name="claude:search" content="A film watchlist tool. Import a Letterboxd watchlist export or paste film titles, then look up which US streaming services carry each film and its Oscar, Golden Globe, SAG and BAFTA nominations and wins. Sort by current-season nominations or group by streaming service, and filter by genre or Bechdel test result. A movie tracker with award badges and service chips, in a bright rainbow sticker-book look with cartoon pets, pet constellations and pet photo stickers.">
+<meta name="claude:search" content="A film watchlist tool. Import a Letterboxd watchlist export or paste film titles, then look up which US streaming services carry each film and its Oscar, Golden Globe, SAG and BAFTA nominations and wins. Sort by current-season nominations or group by streaming service, filter by genre or Bechdel test result, and star films to keep a Starred list. A movie tracker with award badges and service chips, in a bright rainbow sticker-book look with cartoon pets, pet constellations and pet photo stickers.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap">
 <style>
 /* Layout: one column of film rows on a neon rainbow sticker-book backdrop with cartoon pets and photo stickers; white cards keep the text readable. Awards read as hot pink, streaming as purple. */
@@ -47,7 +47,7 @@ body .bar i{background:var(--rainbow)}
 .stk img{width:40%;max-width:190px;height:auto;aspect-ratio:1;object-fit:cover;border-radius:22px;border:5px solid transparent;background:var(--rainbow) border-box;box-shadow:0 0 0 3px #fff,0 6px 0 3px rgba(42,10,74,.3);transform:rotate(5deg);filter:saturate(1.45) contrast(1.05)}.stk.flip img{transform:rotate(-5deg)}
 body .panel,body .film{background:linear-gradient(rgba(255,255,255,.92),rgba(255,255,255,.92)) padding-box,var(--rainbow) border-box}
 
-section[aria-labelledby="lookH"],.film button{display:none!important}
+section[aria-labelledby="lookH"],.film button:not(.star){display:none!important}
 #upd{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;background:linear-gradient(90deg,#ff3fa4,#a04bff);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 5px 0 rgba(42,10,74,.35)}
 #upd[hidden]{display:none}
 </style>
@@ -113,6 +113,9 @@ select{border:1px solid var(--line);background:var(--card);border-radius:8px;pad
       <option value="service">Streaming service</option>
       <option value="wins">Total wins</option>
       <option value="title">Title</option>
+      <option value="lb">Letterboxd rating, high to low</option>
+      <option value="rtc">Rotten Tomatoes critics, high to low</option>
+      <option value="rta">Rotten Tomatoes audience, high to low</option>
       <option value="bechdel">Bechdel test</option>
     </select>
   </div>
@@ -121,6 +124,7 @@ select{border:1px solid var(--line);background:var(--card);border-radius:8px;pad
     <select id="genreSel"><option value="">All genres</option></select>
     <label for="bechSel" class="small"><strong>Bechdel test</strong></label>
     <select id="bechSel"><option value="">Any</option><option value="pass">Passes</option><option value="fail">Does not pass</option><option value="unknown">Pending</option></select>
+    <button id="starBtn" class="chip" type="button" aria-pressed="false">★ Starred (0)</button>
   </div>
   <div class="chips" id="chips" aria-label="Filter by streaming service"></div>
 </section>
@@ -140,6 +144,11 @@ select{border:1px solid var(--line);background:var(--card);border-radius:8px;pad
 .aw{display:flex;flex-direction:column;gap:4px;font-size:14.5px}
 .aw b{color:var(--gold)}
 .sum{margin:0;font-size:15px}
+.scores{display:flex;flex-wrap:wrap;gap:6px 8px}.sc{border-radius:8px;padding:2px 8px;background:#fff;border:2px solid var(--line);color:var(--ink);text-decoration:none}.sc.lb b{color:#e08a00}.sc.rt b{color:var(--gold)}
+.topr{display:flex;align-items:center;gap:8px;flex:none}
+body .film button.star{align-self:center;border:none;background:none;padding:0 2px;font-size:30px;line-height:1;color:#b9a3d6;border-radius:8px}
+body .film button.star[aria-pressed="true"]{color:#ffb800;-webkit-text-stroke:1.5px var(--ink);text-shadow:0 0 10px #fff36b}
+body #starBtn{border:2px solid var(--ink)}body #starBtn[aria-pressed="true"]{background:linear-gradient(90deg,#ffd23d,#ff8a3d);color:var(--ink)}
 .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.meta a{color:var(--teal);font-weight:700}.bch{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:1px 9px;font-weight:700;border:2px solid var(--ink);background:#fff;color:var(--ink);text-decoration:none}.meta a.bch{color:var(--ink)}.bch.ok{background:linear-gradient(90deg,#ffd6f0,#d9c7ff)}.bch.pend{border-style:dashed;color:var(--muted);font-weight:600}.bch svg{width:38px;height:22px}
 .lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .err{color:var(--bad)}
@@ -157,6 +166,11 @@ select{border:1px solid var(--line);background:var(--card);border-radius:8px;pad
 const $ = id => document.getElementById(id);
 const KEY = "watchlist-awards-site-v1";
 const BODIES = ["Oscars", "Golden Globes", "SAG", "BAFTA"];
+const STARKEY = "watchlist-stars-v1";
+let stars = new Set(), starOnly = false;
+try { const v = JSON.parse(localStorage.getItem(STARKEY)); if (Array.isArray(v)) stars = new Set(v.map(String)); } catch (e) {}
+function saveStars() { try { localStorage.setItem(STARKEY, JSON.stringify([...stars])); } catch (e) {} }
+function starLabel() { const n = films.filter(f => stars.has(f.id)).length; $("starBtn").textContent = "\u2605 Starred (" + n + ")"; $("starBtn").setAttribute("aria-pressed", String(starOnly)); }
 const now = new Date();
 const SEASON = now.getMonth() >= 8 ? now.getFullYear() + 1 : now.getFullYear(); // ceremonies held in this year
 const EXAMPLES = [["Past Lives", 2023], ["Anatomy of a Fall", 2023], ["Parasite", 2019], ["The Holdovers", 2023]];
@@ -262,6 +276,7 @@ function sorted(list) {
   const l = list.slice();
   if (sortBy === "noms") l.sort((a, b) => curNoms(b) - curNoms(a) || wins(b) - wins(a) || byTitle(a, b));
   else if (sortBy === "wins") l.sort((a, b) => wins(b) - wins(a) || byTitle(a, b));
+  else if (sortBy === "lb" || sortBy === "rtc" || sortBy === "rta") { const k = { lb: "lbRating", rtc: "rtCritics", rta: "rtAudience" }[sortBy], v = f => (f[k] === null || f[k] === undefined ? -1 : f[k]); l.sort((a, b) => v(b) - v(a) || byTitle(a, b)); }
   else if (sortBy === "bechdel") l.sort((a, b) => (b.bechdel === null ? -1 : b.bechdel) - (a.bechdel === null ? -1 : a.bechdel) || (b.year || 0) - (a.year || 0) || byTitle(a, b));
   else if (sortBy === "year") l.sort((a, b) => (b.year || 0) - (a.year || 0) || byTitle(a, b));
   else l.sort(byTitle);
@@ -298,8 +313,20 @@ function card(f) {
   if (/^https:\/\//.test(f.uri)) h.append(el("a", { href: f.uri, text: f.title })); else h.append(f.title);
   if (f.year) h.append(el("span", { cls: "muted", text: "  " + f.year }));
   const right = f.example ? el("span", { cls: "tag", text: "Example" }) : n ? el("span", { cls: "nomct", text: n + (n === 1 ? " nom" : " noms") + " in " + SEASON }) : null;
-  c.append(el("div", { cls: "top" }, [h, right]));
+  const on = stars.has(f.id);
+  const sb = el("button", { cls: "star", type: "button", "aria-pressed": String(on), "aria-label": (on ? "Remove star from " : "Star ") + f.title, text: on ? "\u2605" : "\u2606" });
+  sb.addEventListener("click", () => {
+    const now = !stars.has(f.id); if (now) stars.add(f.id); else stars.delete(f.id); saveStars();
+    if (starOnly) { render(); return; }
+    sb.textContent = now ? "\u2605" : "\u2606"; sb.setAttribute("aria-pressed", String(now)); sb.setAttribute("aria-label", (now ? "Remove star from " : "Star ") + f.title); starLabel();
+  });
+  c.append(el("div", { cls: "top" }, [h, el("div", { cls: "topr" }, [right, sb])]));
   if (f.summary) c.append(el("p", { cls: "sum", text: f.summary }));
+  const sc = el("div", { cls: "scores small" });
+  const has = v => v !== null && v !== undefined;
+  if (has(f.lbRating)) { const a = el(/^https:\/\//.test(f.uri) ? "a" : "span", { cls: "sc lb" }, [el("b", { text: "\u2605 " + f.lbRating.toFixed(1) }), " / 5 Letterboxd"]); if (a.tagName === "A") a.setAttribute("href", f.uri); sc.append(a); }
+  if (has(f.rtCritics) || has(f.rtAudience)) { const a = el(f.rtUrl ? "a" : "span", { cls: "sc rt" }, ["Rotten Tomatoes: critics ", el("b", { text: has(f.rtCritics) ? f.rtCritics + "%" : "n/a" }), " \u00b7 audience ", el("b", { text: has(f.rtAudience) ? f.rtAudience + "%" : "n/a" })]); if (f.rtUrl) a.setAttribute("href", f.rtUrl); sc.append(a); }
+  if (sc.childNodes.length) c.append(sc);
   const meta = el("div", { cls: "meta small" });
   if (f.genres.length) meta.append(el("span", { cls: "muted", text: f.genres.join(" · ") }));
   const bt = f.bechdel === null ? "Bechdel pending" : (f.bechdel === 3 ? "Passes Bechdel" : "Bechdel " + f.bechdel + " of 3") + (f.bechdelDubious ? " (disputed)" : "");
@@ -353,7 +380,9 @@ function render() {
   let shown = svcFilter ? films.filter(f => f.streaming.includes(svcFilter)) : films;
   if (genreFilter) shown = shown.filter(f => f.genres.includes(genreFilter));
   if (bechFilter) shown = shown.filter(f => bechFilter === "pass" ? f.bechdel === 3 : bechFilter === "fail" ? f.bechdel !== null && f.bechdel < 3 : f.bechdel === null);
-  if (films.length && !shown.length) list.append(el("p", { text: "No films match these filters." }));
+  if (starOnly) shown = shown.filter(f => stars.has(f.id));
+  starLabel();
+  if (films.length && !shown.length) list.append(el("p", { text: starOnly && !stars.size ? "No starred films yet. Tap the star on any film to add it here." : "No films match these filters." }));
   if (!films.length) list.append(el("p", { cls: "muted", text: "No films yet. The watchlist syncs from Letterboxd once a day." }));
   else if (sortBy === "service") {
     const groups = (svcFilter ? [svcFilter] : svcs).map(s => [s, shown.filter(f => f.streaming.includes(s))]);
@@ -369,6 +398,7 @@ function render() {
 }
 $("optNoms").textContent = "Nominations this season (" + SEASON + ")";
 $("sortSel").addEventListener("change", e => { sortBy = e.target.value; render(); });
+$("starBtn").addEventListener("click", () => { starOnly = !starOnly; render(); });
 $("genreSel").addEventListener("change", e => { genreFilter = e.target.value; render(); });
 $("bechSel").addEventListener("change", e => { bechFilter = e.target.value; render(); });
 
@@ -406,6 +436,9 @@ async function sync() {
       o.imdb = /^tt\d+$/.test(x.imdb || "") ? x.imdb : "";
       if (b >= 0 && b <= 3) o.bechdel = b;
       o.summary = String(x.summary || "").slice(0, 240);
+      const num = (v, max) => { const n = parseFloat(v); return v !== null && v !== "" && n >= 0 && n <= max ? n : null; };
+      o.lbRating = num(x.lbRating, 5); o.rtCritics = num(x.rtCritics, 100); o.rtAudience = num(x.rtAudience, 100);
+      o.rtUrl = /^https:\/\/www\.rottentomatoes\.com\//.test(x.rtUrl || "") ? x.rtUrl : "";
       o.bechdelId = parseInt(x.bechdelId, 10) || 0; o.bechdelDubious = !!x.bechdelDubious;
       return o;
     });
