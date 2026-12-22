@@ -53,7 +53,7 @@ section[aria-labelledby="lookH"],.film button:not(.star){display:none!important}
 
 [hidden]{display:none!important}
 #view-watchlist,#view-rating,#view-suggested{display:flex;flex-direction:column;gap:18px}
-.acct input{flex:1;min-width:0;border:2px solid var(--ink);border-radius:999px;padding:8px 14px;background:#fff}.acct{gap:8px}
+.acct select{width:100%;border:2px solid var(--ink);border-radius:999px;padding:9px 14px;background:#fff;font-weight:700}.acct{gap:8px}
 .tabs{display:flex;gap:8px}.tabs button{flex:1;border:3px solid var(--ink);border-radius:999px;background:#fff;font-family:var(--display);font-weight:800;font-size:16px;padding:8px 6px;box-shadow:0 4px 0 rgba(42,10,74,.25)}
 .tabs button[aria-current="page"]{background:linear-gradient(90deg,#ff3fa4,#a04bff);color:#fff;text-shadow:0 1px 0 var(--ink)}
 .tier{display:grid;grid-template-columns:1fr;gap:8px}.tier+.tier{border-top:2px dashed var(--line);padding-top:12px}.tier h3{font-size:17px;line-height:1.15}.tier p{margin:2px 0 0}
@@ -98,7 +98,7 @@ header p{margin:6px 0 0;max-width:60ch}
 </header>
 <form class="panel acct" id="acctForm" autocomplete="off">
   <label for="acctIn"><strong>Letterboxd account</strong></label>
-  <div class="row"><input id="acctIn" type="text" list="acctList" placeholder="username" spellcheck="false" autocapitalize="none"><datalist id="acctList"></datalist><button type="submit" class="primary">Load</button></div>
+  <select id="acctIn"><option value="jcd610">jcd610</option></select>
   <p id="acctMsg" class="small muted" role="status" style="margin:0"></p>
 </form>
 <nav class="tabs" aria-label="Sections"><button type="button" data-tab="watchlist" aria-current="page">Watchlist</button><button type="button" data-tab="rating">Pet ratings</button><button type="button" data-tab="suggested">Suggested</button></nav>
@@ -519,24 +519,23 @@ function loadAccounts() {
     try { const r = await fetch("accounts.json", { cache: "no-store" }); if (r.ok) { const a = await r.json(); if (Array.isArray(a)) { const ok = a.filter(x => x && /^[A-Za-z0-9_]{1,40}$/.test(x.user || "") && /^watchlist(-[A-Za-z0-9_]+)?\.json$/.test(x.file || "")); if (ok.length) accounts = ok; } } } catch (e) {}
     let want = ""; try { want = localStorage.getItem(ACCTKEY) || ""; } catch (e) {}
     acct = accounts.find(x => x.user.toLowerCase() === want.toLowerCase()) || accounts[0];
-    const dl = $("acctList"); dl.replaceChildren(); accounts.forEach(x => dl.append(el("option", { value: x.user })));
+    const dl = $("acctIn"); dl.replaceChildren(); accounts.forEach(x => dl.append(el("option", { value: x.user, text: x.user })));
     showAcct();
   })();
   return acctReady;
 }
 function showAcct() {
   $("acctIn").value = acct.user;
-  $("acctMsg").textContent = "Showing " + acct.user + ". Set up: " + accounts.map(x => x.user).join(", ") + ".";
+  $("acctMsg").textContent = "";
   $("suggH").textContent = "Suggested for " + acct.user;
   $("suggP").textContent = "Picked from " + acct.user + "'s Letterboxd ratings, leaving out films already rated and films on the watchlist. Streaming is for the US and changes often.";
   $("petP").textContent = acct.user + "'s Letterboxd ratings, sorted into pet levels. Rate a film on Letterboxd and it appears here after the next morning refresh.";
 }
-$("acctForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const name = $("acctIn").value.trim().replace(/^@/, ""), hit = accounts.find(x => x.user.toLowerCase() === name.toLowerCase());
-  if (!hit) { $("acctMsg").className = "small err"; $("acctMsg").textContent = (name ? "\u201c" + name.slice(0, 40) + "\u201d is not set up yet. " : "") + "Accounts are prepared ahead of time. Set up: " + accounts.map(x => x.user).join(", ") + "."; return; }
+$("acctForm").addEventListener("submit", e => e.preventDefault());
+$("acctIn").addEventListener("change", () => {
+  const hit = accounts.find(x => x.user === $("acctIn").value); if (!hit || hit === acct) return;
   $("acctMsg").className = "small muted";
-  if (running) { $("acctMsg").textContent = "Stop the lookup before switching accounts."; return; }
+  if (running) { $("acctMsg").textContent = "Stop the lookup before switching accounts."; $("acctIn").value = acct.user; return; }
   acct = hit; try { localStorage.setItem(ACCTKEY, acct.user); } catch (e) {}
   showAcct(); films = load() || []; sugg = []; her = []; svcFilter = ""; genreFilter = ""; render(); renderSugg(); renderMine(); sync();
 });
